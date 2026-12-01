@@ -9,6 +9,15 @@ Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
 
 The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
 
+## 0.1.0-dev.2 (2026-12-01)
+
+- **Models → Download** now works: the model files are published at
+  [Nairod785/Unlimited-SVG-GGUF](https://huggingface.co/Nairod785/Unlimited-SVG-GGUF) and pinned
+  to that exact upload (each file's size and sha256 checked against Hugging Face's own record).
+  0.1.0-dev.1 shipped before they were published and named no download source.
+- The first update through the Dev builds lane: 0.1.0-dev.1 offers this version in
+  Settings → App updates.
+
 ## 0.1.0-dev.1 (2026-12-01)
 
 The first preview of Limn: Baidu's Unlimited-SVG on your own computer. An image in, an editable,
