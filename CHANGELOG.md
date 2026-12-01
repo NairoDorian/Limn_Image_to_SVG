@@ -9,6 +9,18 @@ Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
 
 The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
 
+## 0.1.0-dev.3 (2026-12-01)
+
+- **Engine → Download and use** now picks one package per NVIDIA GPU family, with finished
+  machine code for exactly those GPUs: Maxwell (GTX 900) to Blackwell (RTX 50), workstation and
+  data-center cards included. No GPU compiles the engine's kernels when it starts, and each
+  download holds only its own GPUs' code. The Engine page names the GPUs a package is for.
+- The engine is built with CUDA 12.9 (every family; runs on any driver for CUDA 12) and CUDA 13.5
+  (GTX 16 / RTX 20 and newer, with a driver for 13.5), replacing CUDA 12.4 and 12.8. Older Limn
+  versions look for the earlier single-package names: update to download the engine.
+- The first release with the macOS app (Apple Silicon): earlier builds were published without
+  it because GitHub assigned no Mac to build it.
+
 ## 0.1.0-dev.2 (2026-12-01)
 
 - **Models → Download** now works: the model files are published at

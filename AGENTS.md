@@ -85,8 +85,16 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
 - **In `references/llama.cpp-svg`, `origin` is ggml-org** (pushes are refused); our fork is the
   remote `fork`. The upstream PR branch is `unlimited-svg-2048-view`; the engine Limn downloads
   is built from `limn-engine` (that branch plus `.github/workflows/limn-engine.yml`) on a push.
-- GitHub's Apple Silicon runners can be "not acquired even after multiple attempts": every
-  workflow publishes what succeeded instead of waiting on macOS.
+- GitHub's Apple Silicon runners can be "not acquired even after multiple attempts" (it
+  happened with `macos-26` and `macos-latest`; `macos-15` got one in minutes): every workflow
+  publishes what succeeded instead of waiting on macOS.
+- **GitHub's runners have no NVIDIA driver**: a CUDA binary there cannot start (0xC0000135, no
+  `nvcuda.dll`) and Linux cannot link an executable against `libggml-cuda.so` (no `libcuda.so.1`)
+  without `-Wl,--allow-shlib-undefined`. Check that the files were built; Limn runs
+  `llama-server --version` when it installs one, on a machine with the driver.
+- **One engine build with finished code for every NVIDIA architecture takes more than the
+  runners' 6 hours** on Windows (each `-real` architecture costs about half an hour or more):
+  the engine is built per GPU family (`engine::FAMILIES`).
 - Measure a quantization recipe at the expert's **output** on real activations
   (`bench/eval/quant_variants.py`), not by weight error: they disagree (clipping).
 
@@ -98,7 +106,10 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
   Everything is signed with the Minisign key 910DDA61A859C536 (secret `LIMN_RELEASE_KEY`; the
   maintainer keeps the key file offline, never in the repository).
 - **The engine**: push `limn-engine` in the llama.cpp fork (rebased on the PR branch); its
-  release `limn-engine-<commit>` is what `engine::latest()` installs.
+  release `limn-engine-<commit>` is what `engine::latest()` installs. It holds one package per
+  CUDA version (12.9, 13.5) and GPU family: `crates/limn-core/src/engine.rs::FAMILIES` and the
+  workflow's build matrix are the same table, so change both together (an older Limn finds no
+  package whose name it does not know).
 - **The model files**: `scripts/publish-models.sh <folder>` uploads to
   `Nairod785/Unlimited-SVG-GGUF`; pin the printed revision in `catalog/unlimited-svg-gguf.toml`.
 

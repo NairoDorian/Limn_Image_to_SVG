@@ -67,7 +67,7 @@ export default function EnginePage(): JSX.Element {
           {(r) => (
             <Setting
               title={`Newest for this computer: ${r().build_name}`}
-              desc={`${r().backend === "metal" ? "Apple Silicon (Metal)" : `NVIDIA, CUDA ${r().backend.replace("cuda-", "")}`} · ${gb(r().size ?? 0)} with ${r().runtime_url ? "NVIDIA's CUDA runtime" : "nothing else"} · checked by sha256`}
+              desc={`For ${r().label} · ${gb(r().size ?? 0)} with ${r().runtime_url ? "NVIDIA's CUDA runtime" : "nothing else"} · checked by sha256`}
             >
               <Show when={!installed()} fallback={<span class="badge ok">installed</span>}>
                 <button class="btn sm primary" disabled={busy() || !engine()?.folder} onClick={() => void startDownload("engine")}>

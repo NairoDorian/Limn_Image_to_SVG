@@ -47,7 +47,7 @@ Each file has a `.sha256` and a Minisign signature (`.minisig`) beside it; the p
 | | Minimum | Recommended |
 |---|---|---|
 | GPU | NVIDIA GTX 900 series or newer with 6 GB of video memory | 8 GB (RTX 2070 / 3060 Ti / 4060 or better) |
-| Driver | supporting CUDA 12.4 (Windows) or 12.8 (Linux) | the newest: CUDA 13.5 builds for GTX 16 / RTX 20 and newer |
+| Driver | any driver for CUDA 12 (528 or newer on Windows, 525 on Linux) | the newest: GTX 16 / RTX 20 and newer then run the CUDA 13.5 build |
 | Memory | 16 GB | 32 GB |
 | Mac | Apple Silicon (Metal; preview, less tested) | |
 
@@ -77,8 +77,10 @@ Presets: `exact` (greedy, the same SVG every time; diagrams, charts, logos), `dr
   the first trace, kept warm between traces, stopped when idle and with the app. Until
   [ggml-org/llama.cpp#33456](https://github.com/ggml-org/llama.cpp/pull/33456) (the single 2048
   view, and the SAM attention computed in blocks so it fits in 8 GB) is merged, Limn downloads
-  builds of that branch from [NairoDorian/llama.cpp](https://github.com/NairoDorian/llama.cpp/releases),
-  built for every NVIDIA generation (CUDA 12 and 13) and Apple Silicon.
+  builds of that branch from [NairoDorian/llama.cpp](https://github.com/NairoDorian/llama.cpp/releases):
+  one package per NVIDIA GPU family, Maxwell (GTX 900) to Blackwell (RTX 50), with finished
+  machine code for exactly those GPUs (nothing is compiled when it starts), in CUDA 12.9 and
+  13.5, plus one for Apple Silicon. Limn downloads the one for your GPU and driver.
 - **The model files**: [Nairod785/Unlimited-SVG-GGUF](https://huggingface.co/Nairod785/Unlimited-SVG-GGUF),
   converted from Baidu's checkpoint and pinned by sha256 in [`catalog/`](catalog/).
 - **Safety**: the model's SVG is only shown as an image, never run as page code. The live drawing

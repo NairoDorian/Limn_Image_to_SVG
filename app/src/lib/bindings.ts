@@ -489,8 +489,10 @@ export type Release = Release_Serialize | Release_Deserialize;
 export type Release_Deserialize = {
 	tag: string,
 	published: string,
-	/**  `cuda-13.5`, `cuda-12.4`, `cuda-12.8` or `metal` */
+	/**  `cuda-<version>-<family>` (e.g. `cuda-13.5-ada-hopper`) or `metal` */
 	backend: string,
+	/**  what it is for, in words: "NVIDIA RTX 40, ... (CUDA 13.5)" or "Apple Silicon (Metal)" */
+	label: string,
 	/**  the folder name it installs as: `<tag>-<backend>` */
 	build_name: string,
 	asset: string,
@@ -505,8 +507,10 @@ export type Release_Deserialize = {
 export type Release_Serialize = {
 	tag: string,
 	published: string,
-	/**  `cuda-13.5`, `cuda-12.4`, `cuda-12.8` or `metal` */
+	/**  `cuda-<version>-<family>` (e.g. `cuda-13.5-ada-hopper`) or `metal` */
 	backend: string,
+	/**  what it is for, in words: "NVIDIA RTX 40, ... (CUDA 13.5)" or "Apple Silicon (Metal)" */
+	label: string,
 	/**  the folder name it installs as: `<tag>-<backend>` */
 	build_name: string,
 	asset: string,

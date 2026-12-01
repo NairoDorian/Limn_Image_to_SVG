@@ -3,8 +3,8 @@
 //! `<engine_dir>/<build>/llama-server(.exe)` + its libraries, `current.txt` naming the active
 //! build, `previous.txt` the one before (roll back). Until the faithful 2048 view is merged into
 //! official llama.cpp (docs/APP_PLAN.md section 2), the build comes from our fork's releases
-//! (`limn-engine-<commit>`, built by the fork's `limn-engine.yml` for every CUDA generation and
-//! macOS) or a local build folder (`limn engine add <dir>`); then official builds, as Sift does.
+//! (`limn-engine-<commit>`, built by the fork's `limn-engine.yml`: one package per CUDA version and
+//! NVIDIA GPU family, see [`FAMILIES`], and one for macOS) or a local build folder (`limn engine add <dir>`); then official builds, as Sift does.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -143,14 +143,54 @@ pub fn version(build_dir: &Path) -> Option<String> {
 
 // ---- downloads: the fork's releases ---------------------------------------------------------
 
+/// An NVIDIA GPU family: one engine package per CUDA version and family, with finished machine
+/// code (SASS) for exactly these compute capabilities (major * 10 + minor), so no GPU compiles
+/// kernels when the engine starts. The fork's `.github/workflows/limn-engine.yml` builds the same
+/// table: change both together.
+pub struct Family {
+    pub name: &'static str,
+    pub gpus: &'static str,
+    pub archs: &'static [u32],
+}
+
+pub const FAMILIES: &[Family] = &[
+    Family { name: "maxwell", gpus: "GTX 750 / 900, Titan X, Quadro M, Tesla M", archs: &[50, 52] },
+    Family { name: "pascal", gpus: "GTX 10, Titan Xp, Quadro P, Tesla P100 / P40", archs: &[60, 61] },
+    Family { name: "volta", gpus: "Titan V, Tesla V100", archs: &[70] },
+    Family { name: "turing", gpus: "GTX 16, RTX 20, Quadro RTX, T4", archs: &[75] },
+    Family { name: "ampere", gpus: "RTX 30, RTX A-series, A100, A10 / A40", archs: &[80, 86] },
+    Family { name: "ada-hopper", gpus: "RTX 40, RTX Ada, L4 / L40, H100 / H200", archs: &[89, 90] },
+    Family { name: "blackwell-dc", gpus: "B200, B300", archs: &[100, 103] },
+    // built as 120a (its FP4 tensor cores), which runs on compute capability 12.0 only
+    Family { name: "blackwell", gpus: "RTX 50, RTX PRO Blackwell", archs: &[120] },
+];
+
+/// The CUDA versions engines are built with: 12.9 for every family, 13.5 from Turing (7.5) on.
+pub const CUDA_12: (u32, u32) = (12, 9);
+pub const CUDA_13: (u32, u32) = (13, 5);
+
+/// The family whose machine code runs on compute capability `cc` (e.g. 86): the exact
+/// architecture, else the newest one of the same major version below it (code for X.y runs on
+/// X.z when z >= y), except the architecture-specific 12.0a.
+pub fn family_for(cc: u32) -> Option<&'static Family> {
+    FAMILIES
+        .iter()
+        .flat_map(|f| f.archs.iter().map(move |&a| (a, f)))
+        .filter(|&(a, _)| a == cc || (a / 10 == cc / 10 && a < cc && a != 120))
+        .max_by_key(|&(a, _)| a)
+        .map(|(_, f)| f)
+}
+
 /// One published engine build that fits this machine.
 #[derive(Clone, Debug, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Release {
     pub tag: String,
     pub published: String,
-    /// `cuda-13.5`, `cuda-12.4`, `cuda-12.8` or `metal`
+    /// `cuda-<version>-<family>` (e.g. `cuda-13.5-ada-hopper`) or `metal`
     pub backend: String,
+    /// what it is for, in words: "NVIDIA RTX 40, ... (CUDA 13.5)" or "Apple Silicon (Metal)"
+    pub label: String,
     /// the folder name it installs as: `<tag>-<backend>`
     pub build_name: String,
     pub asset: String,
@@ -199,54 +239,80 @@ pub fn compute_capability() -> Option<(u32, u32)> {
     Some((a.parse().ok()?, b.parse().ok()?))
 }
 
-/// The build that fits this machine. CUDA 13.5 needs a driver for 13.5 (its Turing code is
-/// compiled by the driver) and a GTX 16 / RTX 20 or newer; anything older runs the CUDA 12 build,
-/// which covers the GTX 900 and GTX 10 series too.
-pub fn backend() -> Result<String> {
+/// One package this machine can run: `backend` names it (`cuda-<version>-<family>` or `metal`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Target {
+    pub backend: String,
+    pub label: String,
+}
+
+/// The packages that fit a GPU of compute capability `cc` (e.g. 89) under a driver for CUDA
+/// `driver`, best first: CUDA 13.5 when the driver supports it (Turing and newer), then CUDA 12.9,
+/// which runs on any driver for CUDA 12 because its code is finished (minor version compatibility).
+pub fn cuda_targets(driver: (u32, u32), cc: u32) -> Result<Vec<Target>> {
+    let Some(family) = family_for(cc) else {
+        bail!("no engine is built for this NVIDIA GPU (compute capability {}.{}); Limn needs a GTX 750 / 900 or newer", cc / 10, cc % 10)
+    };
+    let target = |(a, b): (u32, u32)| Target {
+        backend: format!("cuda-{a}.{b}-{}", family.name),
+        label: format!("NVIDIA {} (CUDA {a}.{b})", family.gpus),
+    };
+    let mut out = Vec::new();
+    if driver >= CUDA_13 && cc >= 75 {
+        out.push(target(CUDA_13));
+    }
+    if driver >= (12, 0) {
+        out.push(target(CUDA_12));
+    }
+    if out.is_empty() {
+        bail!(
+            "the NVIDIA driver supports CUDA {}.{}; Limn's engine needs a driver for CUDA 12 or newer (version 528 or newer): update the driver",
+            driver.0,
+            driver.1
+        );
+    }
+    Ok(out)
+}
+
+/// The packages that fit this machine, best first.
+pub fn targets() -> Result<Vec<Target>> {
     if cfg!(target_os = "macos") {
         if std::env::consts::ARCH != "aarch64" {
             bail!("Limn's engine needs a Mac with Apple Silicon");
         }
-        return Ok("metal".into());
+        return Ok(vec![Target { backend: "metal".into(), label: "Apple Silicon (Metal)".into() }]);
     }
-    let Some(cuda) = driver_cuda() else {
-        bail!("no NVIDIA driver found: Limn's engine needs an NVIDIA GPU (GTX 900 series or newer) with its driver installed");
+    let Some(driver) = driver_cuda() else {
+        bail!("no NVIDIA driver found: Limn's engine needs an NVIDIA GPU (GTX 750 / 900 or newer) with its driver installed");
     };
-    let cc = compute_capability().unwrap_or((0, 0));
-    let old = if cfg!(windows) { (12, 4) } else { (12, 8) };
-    if cuda >= (13, 5) && cc >= (7, 5) {
-        Ok("cuda-13.5".into())
-    } else if cuda >= old {
-        Ok(format!("cuda-{}.{}", old.0, old.1))
-    } else {
-        bail!(
-            "the NVIDIA driver supports CUDA {}.{}; Limn's engine needs CUDA {}.{} or newer: update the driver",
-            cuda.0,
-            cuda.1,
-            old.0,
-            old.1
-        )
-    }
+    let Some((major, minor)) = compute_capability() else {
+        bail!("could not read the NVIDIA GPU's compute capability (nvidia-smi --query-gpu=compute_cap): update the driver");
+    };
+    cuda_targets(driver, major * 10 + minor)
 }
 
+/// The asset names of a package and of the CUDA runtime that goes with it, as the fork's
+/// `limn-engine.yml` publishes them.
 fn asset_names(tag: &str, backend: &str) -> (String, Option<String>) {
     if backend == "metal" {
         return (format!("llama-{tag}-bin-macos-arm64.tar.gz"), None);
     }
-    let ver = backend.trim_start_matches("cuda-");
+    let rest = backend.trim_start_matches("cuda-");
+    let ver = rest.split_once('-').map_or(rest, |(v, _)| v);
     if cfg!(windows) {
-        (format!("llama-{tag}-bin-win-cuda-{ver}-x64.zip"), Some(format!("cudart-llama-bin-win-cuda-{ver}-x64.zip")))
+        (format!("llama-{tag}-bin-win-cuda-{rest}-x64.zip"), Some(format!("cudart-llama-bin-win-cuda-{ver}-x64.zip")))
     } else {
         (
-            format!("llama-{tag}-bin-ubuntu-cuda-{ver}-x64.tar.gz"),
+            format!("llama-{tag}-bin-ubuntu-cuda-{rest}-x64.tar.gz"),
             Some(format!("cudart-llama-{tag}-bin-ubuntu-cuda-{ver}-x64.tar.gz")),
         )
     }
 }
 
-/// The newest published build for this machine (GitHub's API; one request).
+/// The newest published build for this machine (GitHub's API; one request): in the newest
+/// release that has one, the best package that fits.
 pub fn latest() -> Result<Release> {
-    let backend = backend()?;
+    let targets = targets()?;
     let url = format!("https://api.github.com/repos/{REPO}/releases?per_page=30");
     let mut req = http(Some(Duration::from_secs(30))).get(&url).header("Accept", "application/vnd.github+json");
     if let Ok(t) = std::env::var("GITHUB_TOKEN") {
@@ -269,27 +335,31 @@ pub fn latest() -> Result<Release> {
                 .find(|a| a["name"].as_str() == Some(name))
                 .map(|a| (a["browser_download_url"].as_str().unwrap_or_default().to_string(), a["size"].as_f64().unwrap_or(0.0)))
         };
-        let (main, runtime) = asset_names(tag, &backend);
-        let Some((url, size)) = find(&main) else { continue };
-        let rt = match &runtime {
-            Some(n) => match find(n) {
-                Some(x) => Some(x),
-                None => continue,
-            },
-            None => None,
-        };
-        return Ok(Release {
-            tag: tag.into(),
-            published: rel["published_at"].as_str().unwrap_or_default().into(),
-            build_name: format!("{tag}-{backend}"),
-            backend,
-            asset: main,
-            url,
-            size: size + rt.as_ref().map(|r| r.1).unwrap_or(0.0),
-            runtime_url: rt.map(|r| r.0),
-        });
+        for t in &targets {
+            let (main, runtime) = asset_names(tag, &t.backend);
+            let Some((url, size)) = find(&main) else { continue };
+            let rt = match &runtime {
+                Some(n) => match find(n) {
+                    Some(x) => Some(x),
+                    None => continue,
+                },
+                None => None,
+            };
+            return Ok(Release {
+                tag: tag.into(),
+                published: rel["published_at"].as_str().unwrap_or_default().into(),
+                build_name: format!("{tag}-{}", t.backend),
+                backend: t.backend.clone(),
+                label: t.label.clone(),
+                asset: main,
+                url,
+                size: size + rt.as_ref().map(|r| r.1).unwrap_or(0.0),
+                runtime_url: rt.map(|r| r.0),
+            });
+        }
     }
-    bail!("no engine build for this machine ({backend}) is published at github.com/{REPO}/releases yet")
+    let names: Vec<&str> = targets.iter().map(|t| t.backend.as_str()).collect();
+    bail!("no engine build for this machine ({}) is published at github.com/{REPO}/releases yet", names.join(" or "))
 }
 
 /// Download `url` into `dest` and check it against the `.sha256` published beside it.
@@ -400,4 +470,57 @@ pub fn install(engine_dir: &Path, rel: &Release, cancel: &AtomicBool, progress: 
     })();
     let _ = std::fs::remove_dir_all(&tmp);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn backends(driver: (u32, u32), cc: u32) -> Vec<String> {
+        cuda_targets(driver, cc).unwrap().into_iter().map(|t| t.backend).collect()
+    }
+
+    #[test]
+    fn every_family_finds_its_own_architectures() {
+        for f in FAMILIES {
+            for &a in f.archs {
+                assert_eq!(family_for(a).map(|x| x.name), Some(f.name), "compute capability {a}");
+            }
+        }
+    }
+
+    #[test]
+    fn newer_minor_versions_run_the_code_below_them() {
+        assert_eq!(family_for(53).unwrap().name, "maxwell"); // Jetson TX1 runs 5.2 code
+        assert_eq!(family_for(62).unwrap().name, "pascal");
+        assert_eq!(family_for(72).unwrap().name, "volta");
+        assert_eq!(family_for(87).unwrap().name, "ampere"); // Jetson Orin: 8.6 code (8.9 is newer)
+        assert_eq!(family_for(101).unwrap().name, "blackwell-dc");
+        assert!(family_for(121).is_none(), "12.0a code runs on 12.0 only");
+        assert!(family_for(35).is_none());
+    }
+
+    #[test]
+    fn cuda_13_only_with_its_driver_and_from_turing() {
+        assert_eq!(backends((13, 5), 89), ["cuda-13.5-ada-hopper", "cuda-12.9-ada-hopper"]);
+        assert_eq!(backends((13, 0), 89), ["cuda-12.9-ada-hopper"]);
+        assert_eq!(backends((13, 5), 61), ["cuda-12.9-pascal"]);
+        assert_eq!(backends((12, 0), 120), ["cuda-12.9-blackwell"]);
+        assert!(cuda_targets((11, 8), 86).is_err());
+    }
+
+    #[test]
+    fn asset_names_match_the_workflow() {
+        let (main, rt) = asset_names("limn-engine-abc1234", "cuda-13.5-ada-hopper");
+        let (mac, mac_rt) = asset_names("limn-engine-abc1234", "metal");
+        assert_eq!(mac, "llama-limn-engine-abc1234-bin-macos-arm64.tar.gz");
+        assert!(mac_rt.is_none());
+        if cfg!(windows) {
+            assert_eq!(main, "llama-limn-engine-abc1234-bin-win-cuda-13.5-ada-hopper-x64.zip");
+            assert_eq!(rt.unwrap(), "cudart-llama-bin-win-cuda-13.5-x64.zip");
+        } else {
+            assert_eq!(main, "llama-limn-engine-abc1234-bin-ubuntu-cuda-13.5-ada-hopper-x64.tar.gz");
+            assert_eq!(rt.unwrap(), "cudart-llama-limn-engine-abc1234-bin-ubuntu-cuda-13.5-x64.tar.gz");
+        }
+    }
 }
