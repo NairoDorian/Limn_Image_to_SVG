@@ -1,0 +1,27 @@
+# Changelog
+
+Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
+- **MAJOR**: breaking changes to the command line, settings, or output
+- **MINOR**: new backward-compatible features
+- **PATCH**: bug fixes, accuracy and interface polish
+- **Dev builds lane** (`X.Y.Z-dev.N`, e.g. `0.1.0-dev.1`): preview builds ahead of the next
+  numbered release (the **Dev builds** lane of the updater; numbered releases are the **Releases** lane)
+
+The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
+
+## 0.1.0-dev.1 (2026-12-01)
+
+The first preview of Limn: Baidu's Unlimited-SVG on your own computer. An image in, an editable,
+structured SVG out, drawn live by a pen as the model writes each element.
+
+- Desktop app (Windows, Linux, macOS on Apple Silicon) and the `limn` command line.
+- Runs on llama.cpp: a build with Unlimited-SVG's single 2048 view (ggml-org/llama.cpp#33456),
+  downloaded by the app for this computer's NVIDIA GPU (CUDA 13.5 for GTX 16 / RTX 20 and newer,
+  CUDA 12 for GTX 900 and GTX 10) or Apple Silicon, checked by sha256.
+- The model downloads from Hugging Face (NairoDorian/Unlimited-SVG-GGUF), resumable and checked
+  by sha256: 8-bit on 8 GB cards, 4-bit on 6 GB cards, chosen from the free video memory.
+- The image is prepared exactly as Baidu's reference code does it (bit for bit on PNG inputs).
+- The model's SVG is only ever shown as an image, never run as page code; the live drawing
+  rebuilds it from an allow-list of SVG elements and attributes.
+- Footer meters for the CPU, memory, GPU and video memory.
+- Updates in two lanes, Releases and Dev builds, signed with Limn's own Minisign key.

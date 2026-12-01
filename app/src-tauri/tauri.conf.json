@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/3",
+  "productName": "Limn",
+  "version": "0.1.0-dev.1",
+  "identifier": "com.nairodorian.limn",
+  "build": {
+    "beforeDevCommand": "bun run dev",
+    "devUrl": "http://localhost:1431",
+    "beforeBuildCommand": "bun run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "Limn", "width": 1200, "height": 780, "minWidth": 820, "minHeight": 560, "center": true }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1431; img-src 'self' data: blob: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "NairoDorian",
+    "copyright": "Copyright 2026 the Limn authors",
+    "homepage": "https://github.com/NairoDorian/Limn_Image_to_SVG",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Images to editable SVG, on your own GPU",
+    "longDescription": "Limn redraws an image as a structured, editable SVG with Baidu's Unlimited-SVG model, running locally on llama.cpp; nothing leaves the computer.",
+    "license": "Apache-2.0",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico", "icons/icon.icns"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

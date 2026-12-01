@@ -1,0 +1,282 @@
+# Release (Sift's workflow): builds the Windows installer (NSIS .exe) and portable zip, the Linux
+# .deb and .AppImage, and the macOS (Apple Silicon) .dmg, signs each with Limn's Minisign release
+# key, writes and signs limn-release.json (what the in-app updater reads), and attaches all of it
+# with SHA-256 files to a GitHub release named after the version in app/src-tauri/tauri.conf.json.
+# Manual only (Actions > Release > Run workflow); a draft unless `publish` is ticked.
+#
+# Lane: a version with a pre-release part (0.1.0-dev.1) is a prerelease on the Dev builds lane;
+# a plain version (0.1.0) is a release on the Releases lane. The tag is v<version>; the notes are
+# the "## <version>" section of CHANGELOG.md.
+#
+# Each package holds the window (limn-app), the `limn` command line and catalog/ (the pinned model
+# files). llama.cpp and the model are never bundled: Limn downloads them into the folders the user
+# chooses. The portable zip has the per-user NSIS install's layout: the updater swaps it in.
+#
+# Secret: LIMN_RELEASE_KEY, the unencrypted Minisign secret key box made by
+# `limn-sign keygen` (its public half is crates/limn-core/release-key.pub, built into the app).
+# Python is not used here (Limn runs Python only through uv): `limn-sign` writes the zip and the
+# manifest.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the release now (leave unticked for a draft)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+      lane: ${{ steps.v.outputs.lane }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The three version files agree, and CHANGELOG.md has the notes
+        id: v
+        shell: bash
+        run: |
+          v=$(grep -m1 -o '"version": "[^"]*"' app/src-tauri/tauri.conf.json | cut -d'"' -f4)
+          p=$(grep -m1 -o '"version": "[^"]*"' app/package.json | cut -d'"' -f4)
+          c=$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)
+          echo "tauri.conf.json $v, package.json $p, Cargo.toml $c"
+          if [ -z "$v" ] || [ "$v" != "$p" ] || [ "$v" != "$c" ]; then
+            echo "::error::the versions differ: tauri.conf.json $v, app/package.json $p, Cargo.toml $c"
+            exit 1
+          fi
+          if ! grep -q "^## $v\b" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $v' section for the release notes"
+            exit 1
+          fi
+          lane="release"
+          if [[ "$v" == *-* ]]; then
+            lane="dev"
+          fi
+          echo "version $v, lane $lane"
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Window packages
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - name: Build the Windows installer
+        working-directory: app
+        run: bun x tauri build --config src-tauri/tauri.release.conf.json
+
+      - name: Build the release tool (limn-sign)
+        run: cargo build --release -p limn-sign
+
+      - name: Stage the Windows files
+        shell: bash
+        env:
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          mkdir -p dist-artifacts
+          for f in target/release/bundle/nsis/*-setup.exe; do
+            cp "$f" dist-artifacts/
+          done
+          # the portable zip: the per-user NSIS install's layout (the in-app updater swaps it in)
+          stage="$(cygpath -u "$RUNNER_TEMP")/limn-win-x64"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+          cp target/release/limn-app.exe target/release/limn.exe "$stage/"
+          cp LICENSE "$stage/LICENSE.txt"
+          cp NOTICE "$stage/NOTICE.txt"
+          cp -r catalog "$stage/catalog"
+          ./target/release/limn-sign.exe zip "$stage" "dist-artifacts/Limn_${V}_win-x64.zip"
+          (cd dist-artifacts && for f in *-setup.exe *_win-x64.zip; do sha256sum "$f" > "$f.sha256"; done)
+          ls -la dist-artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist-artifacts/*
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            pkg-config
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Window packages
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - name: Build the Linux packages
+        working-directory: app
+        env:
+          NO_STRIP: "true"
+        run: bun x tauri build --config src-tauri/tauri.release.linux.conf.json
+
+      - name: Stage the Linux files
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts
+          shopt -s nullglob
+          for f in target/release/bundle/deb/*.deb target/release/bundle/appimage/*.AppImage; do
+            cp "$f" dist-artifacts/
+          done
+          (cd dist-artifacts && for f in *.deb *.AppImage; do sha256sum "$f" > "$f.sha256"; done)
+          ls -la dist-artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist-artifacts/*
+
+  macos:
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Window packages
+        working-directory: app
+        run: bun install --frozen-lockfile
+
+      - name: Build the macOS installer
+        working-directory: app
+        run: bun x tauri build --config src-tauri/tauri.release.macos.conf.json
+
+      - name: Stage the macOS files
+        shell: bash
+        run: |
+          mkdir -p dist-artifacts
+          shopt -s nullglob
+          for f in target/release/bundle/dmg/*.dmg; do
+            cp "$f" dist-artifacts/
+          done
+          (cd dist-artifacts && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done)
+          ls -la dist-artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: dist-artifacts/*
+
+  release:
+    needs: [version, windows, linux, macos]
+    # GitHub's Apple Silicon runners are sometimes not available at all ("not acquired"): the
+    # release still goes out with Windows and Linux; a later run adds nothing retroactively, so
+    # macOS waits for the next version.
+    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-artifacts
+          merge-multiple: true
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the release tool (limn-sign)
+        run: cargo build --release -p limn-sign
+
+      - name: Sign the release files and write limn-release.json
+        shell: bash
+        env:
+          LIMN_RELEASE_KEY: ${{ secrets.LIMN_RELEASE_KEY }}
+          V: ${{ needs.version.outputs.v }}
+          LANE: ${{ needs.version.outputs.lane }}
+        run: |
+          if [ -z "$LIMN_RELEASE_KEY" ]; then
+            echo "::error::the LIMN_RELEASE_KEY secret is empty: refusing to publish an unsigned release"
+            exit 1
+          fi
+          notes="$RUNNER_TEMP/notes.md"
+          awk -v v="$V" '/^## /{p = ($2 == v)} p' CHANGELOG.md > "$notes"
+
+          shopt -s nullglob
+          signed=0
+          for f in dist-artifacts/*-setup.exe dist-artifacts/*_win-x64.zip dist-artifacts/*.deb dist-artifacts/*.AppImage dist-artifacts/*.dmg; do
+            ./target/release/limn-sign sign "$f" "$LANE" "$V" "$GITHUB_SHA"
+            ./target/release/limn-sign verify "$f" "$f.minisig" crates/limn-core/release-key.pub
+            signed=$((signed + 1))
+          done
+          if [ "$signed" -eq 0 ]; then
+            echo "::error::no release files to sign"
+            exit 1
+          fi
+
+          ./target/release/limn-sign manifest dist-artifacts "$V" "$GITHUB_REPOSITORY" "$GITHUB_SHA" --notes "$notes"
+          jq empty dist-artifacts/limn-release.json
+          ./target/release/limn-sign sign dist-artifacts/limn-release.json "$LANE" "$V" "$GITHUB_SHA"
+          ./target/release/limn-sign verify dist-artifacts/limn-release.json dist-artifacts/limn-release.json.minisig crates/limn-core/release-key.pub
+
+      - name: Build provenance attestations
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: |
+            dist-artifacts/*-setup.exe
+            dist-artifacts/*_win-x64.zip
+            dist-artifacts/*.deb
+            dist-artifacts/*.AppImage
+            dist-artifacts/*.dmg
+            dist-artifacts/limn-release.json
+
+      - name: Create the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          notes="$RUNNER_TEMP/notes.md"
+          flags=()
+          if [ "$PUBLISH" != "true" ]; then
+            flags+=(--draft)
+          fi
+          if [[ "$V" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          ls -la dist-artifacts
+          gh release create "v$V" dist-artifacts/* "${flags[@]}" --target "$GITHUB_SHA" --title "Limn $V" --notes-file "$notes"

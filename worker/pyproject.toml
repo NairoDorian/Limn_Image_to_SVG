@@ -1,0 +1,71 @@
+[project]
+name = "limn-worker"
+version = "0.1.0"
+description = "Limn's Python worker: runs Unlimited-SVG (vendored code + numbered patches)"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+# PyTorch: always the newest nightly, CUDA 13.5 (the maintainer's rule, MASTER_PLAN D13); uv.lock
+# pins the exact build, `scripts/uv-dev.sh --project worker lock --upgrade-package torch
+# --upgrade-package torchvision` moves it to the newest. Everything else: Baidu's own pins
+# (references/Unlimited-SVG/README.md, Transformers section). transformers stays on 4.46.3: the
+# model code uses Cache APIs removed later (docs/REFERENCE_ANALYSIS.md section 5).
+dependencies = [
+    "torch>=2.16.0.dev0",
+    "torchvision>=0.30.0.dev0",
+    # Linux nightly torch pins a triton build that only the nightly index carries.
+    "triton>=3.9.0.dev0; sys_platform == 'linux'",
+    # Windows nightly torch no longer bundles CUDA: its wheel requires these, but uv takes one
+    # wheel's metadata for all platforms (the Linux one), so they are declared here. Copy them from
+    # the Windows wheel's METADATA whenever torch is bumped (AGENTS.md, Gotchas).
+    "cuda-toolkit[cublas,cudart,cufft,cufile,cupti,curand,cusolver,cusparse,nvjitlink,nvrtc,nvtx]==13.5.0; sys_platform == 'win32'",
+    "cuda-pathfinder>=1.8.5; sys_platform == 'win32'",
+    "nvidia-cudnn-cu13==9.28.1.4; sys_platform == 'win32'",
+    "nvidia-cusparselt-cu13==0.8.1.post1; sys_platform == 'win32'",
+    "transformers==4.46.3",
+    "tokenizers==0.20.3",
+    "safetensors==0.8.0",
+    "pillow==13.0.0",
+    "einops==0.8.2",
+    "addict==2.4.0",
+    "easydict==1.14",
+    "accelerate==1.16.0",
+    "requests==2.34.2",
+    "huggingface_hub==0.36.0",
+]
+
+[project.scripts]
+limn-worker = "limn_worker.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# The three platforms the app ships for (MASTER_PLAN D12); the lock covers exactly these.
+environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
+# Nightly CUDA 13.5 builds on Windows and Linux; the nightly CPU index (Apple MPS) on macOS.
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-nightly-cu135", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-nightly-cpu", marker = "sys_platform == 'darwin'" },
+]
+torchvision = [
+    { index = "pytorch-nightly-cu135", marker = "sys_platform != 'darwin'" },
+    { index = "pytorch-nightly-cpu", marker = "sys_platform == 'darwin'" },
+]
+triton = [{ index = "pytorch-nightly-cu135", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-nightly-cu135"
+url = "https://download.pytorch.org/whl/nightly/cu135"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-nightly-cpu"
+url = "https://download.pytorch.org/whl/nightly/cpu"
+explicit = true

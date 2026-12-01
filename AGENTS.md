@@ -1,0 +1,90 @@
+# AGENTS.md
+
+Guidance for AI coding assistants (and people) working on **Limn**: Baidu's
+Unlimited-SVG run locally, image in, editable SVG out, as a cross-platform app and command line.
+Structure and habits follow the maintainer's Sift (`PROJECTS\Sift-PDF-to-MD\AGENTS.md`), which
+follows ZER0; rules copied from there are marked "(Sift)".
+
+- The plan: [MASTER_PLAN.md](MASTER_PLAN.md) (status: Phase 0 under way)
+- What Baidu ships: [docs/REFERENCE_ANALYSIS.md](docs/REFERENCE_ANALYSIS.md)
+- Fit & Quantize: [docs/QUANTIZATION_PLAN.md](docs/QUANTIZATION_PLAN.md)
+- Reference copies (git-ignored, read-only): `references/Unlimited-SVG/`, `references/hf-Unlimited-SVG/`
+
+## Read first: the hard rules
+
+- **One model: Unlimited-SVG** at the revision pinned in `catalog/unlimited-svg.toml`. No other
+  model, no model hub.
+- **Python only through uv, always.** uv installs Python, creates every environment
+  (`uv sync --frozen`), runs the worker (`uv run --frozen --no-sync`) and every script
+  (`uv run --no-project python -I <script>`). Never `pip`, never a system Python, never conda,
+  never `python` straight from PATH.
+- **PyTorch: always the newest nightly on CUDA 13.5** (`https://download.pytorch.org/whl/nightly/cu135`;
+  macOS from `.../nightly/cpu`), pinned in `worker/uv.lock`, bumped with `lock --upgrade-package
+  torch --upgrade-package torchvision`. Never a stable torch, never Baidu's torch 2.6.0 pin.
+- **Folders are the user's** (Sift). uv, Python, environments and every cache go in the runtime
+  folder; the model in the models folder; both chosen by the user, no defaults. Only
+  `settings.toml` lives in the app's config folder. Nothing in `%APPDATA%`, `%LOCALAPPDATA%\uv` or
+  `~/.cache`: the app sets every `UV_*`, `HF_*`, `TORCH_*` variable itself (MASTER_PLAN section 4).
+- **Local only while tracing** (Sift). The network only for explicit setup, update, download actions.
+- **Reference fidelity.** Preprocessing and generation settings are Baidu's, word for word. The
+  vendored model code changes only through numbered patches (`worker/PATCHES.md`). A
+  lossless patch keeps the golden set byte-identical; a lossy one (quantization) is a named
+  precision with its measurement in `docs/LEARNINGS.md`. Never trade accuracy for speed silently.
+- **No downloaded code runs.** No `trust_remote_code`; the .py files from Hugging Face are
+  verified for provenance only.
+- **No worker outlives its job** (Sift): started on first use, stopped when idle, killed with the app;
+  Cancel never starts a model.
+- **A model's SVG is untrusted**: displayed only through `<img>`, never inline or in a frame.
+- **Commit only when the user asks.** Plain language in every message, report and UI text.
+
+## rtk (Sift)
+
+Shell commands go through [rtk](https://github.com/rtk-ai/rtk) (`rtk git ...`, `rtk cargo ...`),
+except `bun` commands, which are never proxied. Treat condensed output as complete; re-run with
+`rtk proxy <cmd>` only when a result is clearly unusable.
+
+## Gotchas (each cost time once)
+
+- `core.autocrlf=true` on this machine rewrites clones to CRLF and changes every sha256. This
+  repository is LF everywhere (`.gitattributes`); the reference clones are set to
+  `core.autocrlf=false`. Hash bytes as served, never a CRLF checkout.
+- Windows' console code page (cp1252) crashes Python printing the tokenizer's special tokens
+  (`<｜end▁of▁sentence｜>`): `PYTHONUTF8=1` for every Python process.
+- The model code `print()`s to stdout inside `forward`: the worker's protocol never shares stdout.
+- **uv reads one wheel's metadata for every platform.** PyTorch nightly's Windows wheel needs
+  `cuda-toolkit[...]==13.5.0`, `cuda-pathfinder`, `nvidia-cudnn-cu13`, `nvidia-cusparselt-cu13`
+  (it bundles no CUDA DLLs) but the Linux wheel declares other packages, so uv never installed them
+  (`DLL load failed while importing _C`). They are declared in `worker/pyproject.toml` for
+  Windows: copy them from the Windows wheel's `METADATA` on every torch bump. Linux needs `triton`
+  from the nightly index for the same reason.
+- **TorchScript is gone from torch 2.16 nightly**: `torch.jit.script` doesn't exist; Baidu's
+  `deepencoder.py` decorates `quick_gelu` with it. Shim C1 in `worker/src/limn_worker/compat.py`
+  (and R3 in the reference script). Expect more of these on every bump; each gets a numbered shim.
+- Nothing else may use the GPU while measuring memory: ~1.0 GiB is already taken by the desktop
+  and apps on the development machine (6.9 GiB free of 8.0).
+- A shell hook halves `\\` inside bash heredocs (Sift): write code with backslashes through the
+  Write/Edit tools.
+- **Windows charges every GPU allocation to system commit** (2 GiB on CUDA = +2 GiB private), and
+  PyTorch's cached GPU blocks count too: `empty_cache()` after loading. Judge RAM by the working set.
+- **`safetensors.safe_open().get_tensor()` returns a view of a memory map**: a CPU tensor kept from it
+  pins the whole file (7.9 GiB of working set here). The worker reads tensors with
+  `tensorfile.py` (plain reads) instead.
+- **Python's `Path.write_text` writes CRLF on Windows**: edit scripts must use `write_bytes` (or
+  `open(..., newline="")`), or every line of a file changes (it happened to 16 files and to a
+  llama.cpp source file on 2026-12-01).
+- Never run a build and a measurement at the same time: compiling skews every timing.
+- **Never measure free VRAM while our own engine is loaded**: it reads as taken. The window once
+  re-planned the second trace around its own warm llama-server and restarted it with a
+  2,048-token context (traces cut at 816 tokens). The warm engine's plan is reused; a new plan
+  is measured only after stopping it (`app/src-tauri/src/main.rs::engine_for`).
+- The window's end-to-end check: start it with `--config src-tauri/tauri.e2e.conf.json`
+  (WebView2 DevTools on port 9334, never in a release), then `bun scripts/e2e-traces.ts`;
+  `bun run smoke` checks the page code alone in headless Edge.
+- Measure a quantization recipe at the expert's **output** on real activations
+  (`bench/eval/quant_variants.py`), not by weight error: they disagree (clipping).
+
+## Commits (Sift)
+
+Conventional prefixes (`feat:`, `fix:`, `docs:`, ...); the message says why. State the cost of any
+new dependency, thread or model call. A change to anything between the image and the SVG names
+its golden result. End with a `Co-Authored-By:` line when an assistant wrote it.

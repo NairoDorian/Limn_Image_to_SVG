@@ -1,0 +1,29 @@
+{
+  "name": "limn-app",
+  "private": true,
+  "version": "0.1.0-dev.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "typecheck": "tsc -b",
+    "smoke": "bun scripts/ui-smoke.ts",
+    "tauri": "tauri",
+    "update": "bun ../scripts/update-deps.ts",
+    "precommit": "bun ../scripts/precommit.ts",
+    "precommit:full": "bun ../scripts/precommit.ts --full",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "hooks:uninstall": "git config --unset core.hooksPath"
+  },
+  "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "@tauri-apps/api": "3.0.0-alpha.3",
+    "solid-js": "2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
+    "@tauri-apps/cli": "3.0.0-alpha.6",
+    "typescript": "7.1.0-dev.20261129.1",
+    "vite": "8.4.0"
+  }
+}

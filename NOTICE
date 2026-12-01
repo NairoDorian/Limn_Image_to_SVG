@@ -1,0 +1,24 @@
+Limn (Limn_Image_to_SVG)
+Copyright 2026 the Limn authors.
+
+Licensed under the Apache License, Version 2.0 (LICENSE). This project includes or ports code
+from the following projects:
+
+Unlimited-SVG (https://github.com/baidu/Unlimited-SVG), Copyright (c) 2026 Baidu, MIT License.
+  - worker/src/limn_worker/vendor/unlimited_svg/   Baidu's model code, vendored for the PyTorch
+                                                   reference track; changed only through the
+                                                   numbered patches in worker/PATCHES.md.
+  - crates/limn-core/src/prepare.rs                the image preparation recipe of infer_hf.py.
+  The model weights Limn downloads are Baidu's, under the same MIT License.
+
+Pillow (https://github.com/python-pillow/Pillow), the Python Imaging Library fork,
+Copyright (c) 1997-2011 Secret Labs AB, (c) 1995-2011 Fredrik Lundh and contributors,
+(c) 2010 Jeffrey A. Clark and contributors, MIT-CMU License (HPND).
+  - crates/limn-core/src/prepare.rs                Resample.c's bicubic resampling and Paste.c's
+                                                   alpha blending, ported to Rust bit for bit.
+
+llama.cpp (https://github.com/ggml-org/llama.cpp), Copyright (c) 2023-2026 The ggml authors,
+MIT License. Limn downloads and runs its llama-server; it ships none of its code.
+
+Sift (https://github.com/NairoDorian/Sift_PDF_to_MD), Copyright 2026 the Sift-PDF-to-MD authors,
+Apache License 2.0: the app's structure, settings, meters, engine, model and update code.
