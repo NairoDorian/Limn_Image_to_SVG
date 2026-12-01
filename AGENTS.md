@@ -105,6 +105,8 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
 - **Limn**: bump the version in `Cargo.toml`, `app/src-tauri/tauri.conf.json` and
   `app/package.json`, add its `## <version>` section to `CHANGELOG.md`, then Actions > Release >
   Run workflow (`publish` ticked). `X.Y.Z-dev.N` goes to the Dev builds lane, `X.Y.Z` to Releases.
+  When GitHub assigned no Mac, run it again with `add_macos_to: vX.Y.Z...`: it builds the macOS
+  app from that tag and adds it, with a re-signed `limn-release.json`, to the release.
   Everything is signed with the Minisign key 910DDA61A859C536 (secret `LIMN_RELEASE_KEY`; the
   maintainer keeps the key file offline, never in the repository).
 - **The engine**: push `limn-engine` in the llama.cpp fork (rebased on the PR branch); its

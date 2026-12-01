@@ -25,6 +25,10 @@ on:
         description: "Publish the release now (leave unticked for a draft)"
         type: boolean
         default: false
+      add_macos_to:
+        description: "Only add the macOS app to this existing release (e.g. v0.1.0-dev.3), built from its tag"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -43,6 +47,8 @@ jobs:
       lane: ${{ steps.v.outputs.lane }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.add_macos_to }}
 
       - name: The three version files agree, and CHANGELOG.md has the notes
         id: v
@@ -60,6 +66,10 @@ jobs:
             echo "::error::CHANGELOG.md has no '## $v' section for the release notes"
             exit 1
           fi
+          if [ -n "${{ inputs.add_macos_to }}" ] && [ "v$v" != "${{ inputs.add_macos_to }}" ]; then
+            echo "::error::the tag ${{ inputs.add_macos_to }} holds version $v"
+            exit 1
+          fi
           lane="release"
           if [[ "$v" == *-* ]]; then
             lane="dev"
@@ -70,6 +80,7 @@ jobs:
 
   windows:
     needs: version
+    if: ${{ inputs.add_macos_to == '' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -117,6 +128,7 @@ jobs:
 
   linux:
     needs: version
+    if: ${{ inputs.add_macos_to == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -172,6 +184,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.add_macos_to }}
 
       - uses: oven-sh/setup-bun@v2
 
@@ -204,17 +218,30 @@ jobs:
   release:
     needs: [version, windows, linux, macos]
     # GitHub's Apple Silicon runners are sometimes not available at all ("not acquired"): the
-    # release still goes out with Windows and Linux; a later run adds nothing retroactively, so
-    # macOS waits for the next version.
-    if: ${{ !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    # release still goes out with Windows and Linux. Run the workflow again later with
+    # `add_macos_to: v<version>`: it builds only the macOS app, from that release's tag, signs it,
+    # rewrites and re-signs limn-release.json with it, and adds both to the release.
+    if: ${{ !cancelled() && needs.version.result == 'success' && ((inputs.add_macos_to == '' && needs.windows.result == 'success' && needs.linux.result == 'success') || (inputs.add_macos_to != '' && needs.macos.result == 'success')) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.add_macos_to }}
 
       - uses: actions/download-artifact@v4
         with:
           path: dist-artifacts
           merge-multiple: true
+
+      - name: The release's signed files (adding macOS to it)
+        if: ${{ inputs.add_macos_to != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "${{ inputs.add_macos_to }}" --repo "$GITHUB_REPOSITORY" -D dist-artifacts --skip-existing
+          rm -f dist-artifacts/limn-release.json dist-artifacts/limn-release.json.minisig
+          ls -la dist-artifacts
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -235,21 +262,25 @@ jobs:
           notes="$RUNNER_TEMP/notes.md"
           awk -v v="$V" '/^## /{p = ($2 == v)} p' CHANGELOG.md > "$notes"
 
+          # the commit the files were built from (the release's tag when adding macOS to it)
+          sha=$(git rev-parse HEAD)
           shopt -s nullglob
           signed=0
           for f in dist-artifacts/*-setup.exe dist-artifacts/*_win-x64.zip dist-artifacts/*.deb dist-artifacts/*.AppImage dist-artifacts/*.dmg; do
-            ./target/release/limn-sign sign "$f" "$LANE" "$V" "$GITHUB_SHA"
+            if [ ! -e "$f.minisig" ]; then
+              ./target/release/limn-sign sign "$f" "$LANE" "$V" "$sha"
+              signed=$((signed + 1))
+            fi
             ./target/release/limn-sign verify "$f" "$f.minisig" crates/limn-core/release-key.pub
-            signed=$((signed + 1))
           done
           if [ "$signed" -eq 0 ]; then
             echo "::error::no release files to sign"
             exit 1
           fi
 
-          ./target/release/limn-sign manifest dist-artifacts "$V" "$GITHUB_REPOSITORY" "$GITHUB_SHA" --notes "$notes"
+          ./target/release/limn-sign manifest dist-artifacts "$V" "$GITHUB_REPOSITORY" "$sha" --notes "$notes"
           jq empty dist-artifacts/limn-release.json
-          ./target/release/limn-sign sign dist-artifacts/limn-release.json "$LANE" "$V" "$GITHUB_SHA"
+          ./target/release/limn-sign sign dist-artifacts/limn-release.json "$LANE" "$V" "$sha"
           ./target/release/limn-sign verify dist-artifacts/limn-release.json dist-artifacts/limn-release.json.minisig crates/limn-core/release-key.pub
 
       - name: Build provenance attestations
@@ -279,4 +310,10 @@ jobs:
             flags+=(--prerelease)
           fi
           ls -la dist-artifacts
-          gh release create "v$V" dist-artifacts/* "${flags[@]}" --target "$GITHUB_SHA" --title "Limn $V" --notes-file "$notes"
+          if [ -n "${{ inputs.add_macos_to }}" ]; then
+            # the new files only: the macOS app, and the manifest that now lists it
+            gh release upload "v$V" dist-artifacts/*.dmg dist-artifacts/*.dmg.sha256 dist-artifacts/*.dmg.minisig \
+              dist-artifacts/limn-release.json dist-artifacts/limn-release.json.minisig --clobber
+          else
+            gh release create "v$V" dist-artifacts/* "${flags[@]}" --target "$GITHUB_SHA" --title "Limn $V" --notes-file "$notes"
+          fi
