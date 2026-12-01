@@ -17,6 +17,8 @@ the model writes them. Nothing leaves your computer while it traces.
 
 A desktop app for Windows, Linux and macOS (Apple Silicon), and the `limn` command line.
 
+![Limn tracing a flowchart: the image on the left, the pen's live redrawing in the middle, the SVG code on the right, the machine's load in the footer](docs/images/limn-window.png)
+
 ## Install
 
 Download the newest version from [Releases](https://github.com/NairoDorian/Limn_Image_to_SVG/releases):

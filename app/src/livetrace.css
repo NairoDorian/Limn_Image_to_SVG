@@ -38,7 +38,10 @@
   overflow: hidden;
 }
 .lt-panel > .lt-label {
-  position: absolute; top: 6px; left: 8px; z-index: 3;
+  position: absolute; top: 4px; left: 5px; z-index: 3;
+  padding: 3px 5px;
+  /* a solid backing: the SVG code scrolls under the label, not through it */
+  background: var(--sunken, #121214);
   font: 600 10px/1 var(--font-mono, ui-monospace, monospace);
   letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #8a8a90);
   pointer-events: none;
