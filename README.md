@@ -36,8 +36,8 @@ Each file has a `.sha256` and a Minisign signature (`.minisig`) beside it; the p
 
 1. **Choose two folders**: one for the engine (llama.cpp), one for the model. Limn installs
    nothing anywhere else.
-2. **Engine → Download and use**: the llama.cpp build for your GPU (about 0.5 GB with NVIDIA's
-   CUDA runtime), checked by sha256.
+2. **Engine → Download and use**: the llama.cpp build for your GPU's family (0.4 to 0.6 GB with
+   NVIDIA's CUDA runtime), checked by sha256.
 3. **Models → Download for this GPU**: the vision encoder and the decoder that fits your video
    memory (3.1 GB on 8 GB cards, 2.0 GB on 6 GB cards), resumable, checked by sha256.
 4. **Trace**: choose an image, press Trace.

@@ -92,9 +92,11 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
   `nvcuda.dll`) and Linux cannot link an executable against `libggml-cuda.so` (no `libcuda.so.1`)
   without `-Wl,--allow-shlib-undefined`. Check that the files were built; Limn runs
   `llama-server --version` when it installs one, on a machine with the driver.
-- **One engine build with finished code for every NVIDIA architecture takes more than the
-  runners' 6 hours** on Windows (each `-real` architecture costs about half an hour or more):
-  the engine is built per GPU family (`engine::FAMILIES`).
+- **The engine is built per GPU family** (`engine::FAMILIES`), each package with finished code
+  for its GPUs only: 26 jobs of 20-55 minutes each (2026-12-01), about an hour in all, where
+  one Windows build with all 13 architectures would take an estimated 3-4 hours (llama.cpp's
+  default list, only 2 of them finished, took 2 hours), and each user downloads only their own
+  GPUs' code.
 - Measure a quantization recipe at the expert's **output** on real activations
   (`bench/eval/quant_variants.py`), not by weight error: they disagree (clipping).
 
