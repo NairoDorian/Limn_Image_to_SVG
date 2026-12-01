@@ -77,7 +77,7 @@ Presets: `exact` (greedy, the same SVG every time; diagrams, charts, logos), `dr
   view, and the SAM attention computed in blocks so it fits in 8 GB) is merged, Limn downloads
   builds of that branch from [NairoDorian/llama.cpp](https://github.com/NairoDorian/llama.cpp/releases),
   built for every NVIDIA generation (CUDA 12 and 13) and Apple Silicon.
-- **The model files**: [NairoDorian/Unlimited-SVG-GGUF](https://huggingface.co/NairoDorian/Unlimited-SVG-GGUF),
+- **The model files**: [Nairod785/Unlimited-SVG-GGUF](https://huggingface.co/Nairod785/Unlimited-SVG-GGUF),
   converted from Baidu's checkpoint and pinned by sha256 in [`catalog/`](catalog/).
 - **Safety**: the model's SVG is only shown as an image, never run as page code. The live drawing
   rebuilds each element from an allow-list of SVG elements and attributes.

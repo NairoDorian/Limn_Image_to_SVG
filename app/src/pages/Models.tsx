@@ -56,7 +56,7 @@ export default function Models(): JSX.Element {
       >
         <Setting
           title="Source"
-          desc={`Hugging Face, NairoDorian/Unlimited-SVG-GGUF, each file checked by sha256. "For this GPU": the vision projector and the ${(gpuPlan()?.plan.quant ?? "q8_0").toUpperCase()} decoder. A stopped download resumes.`}
+          desc={`Hugging Face, Nairod785/Unlimited-SVG-GGUF, each file checked by sha256. "For this GPU": the vision projector and the ${(gpuPlan()?.plan.quant ?? "q8_0").toUpperCase()} decoder. A stopped download resumes.`}
         />
         <DownloadBar what="models" />
         <For each={modelsStatus()?.files ?? []}>

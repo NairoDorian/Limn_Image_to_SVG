@@ -18,7 +18,7 @@ structured SVG out, drawn live by a pen as the model writes each element.
 - Runs on llama.cpp: a build with Unlimited-SVG's single 2048 view (ggml-org/llama.cpp#33456),
   downloaded by the app for this computer's NVIDIA GPU (CUDA 13.5 for GTX 16 / RTX 20 and newer,
   CUDA 12 for GTX 900 and GTX 10) or Apple Silicon, checked by sha256.
-- The model downloads from Hugging Face (NairoDorian/Unlimited-SVG-GGUF), resumable and checked
+- The model downloads from Hugging Face (Nairod785/Unlimited-SVG-GGUF), resumable and checked
   by sha256: 8-bit on 8 GB cards, 4-bit on 6 GB cards, chosen from the free video memory.
 - The image is prepared exactly as Baidu's reference code does it (bit for bit on PNG inputs).
 - The model's SVG is only ever shown as an image, never run as page code; the live drawing

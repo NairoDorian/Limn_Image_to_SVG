@@ -5,13 +5,17 @@
 # ggml-org/llama.cpp#33456 (NairoDorian/llama.cpp @ unlimited-svg-2048-view: one 2048 view, no
 # tiles, position tables at the 2048 grid), then llama-quantize (no importance matrix).
 # The projector and Q8_0 are byte-identical to a conversion with Xylolabs' patch.
-# Until these are published, `limn models import <folder>` copies them in (checked here).
+# Published at https://huggingface.co/Nairod785/Unlimited-SVG-GGUF (pinned below, checked against
+# Hugging Face's own sha256 of each file on 2026-12-01); `limn models import <folder>` still copies
+# a local conversion in (checked here).
 
 [model]
 id = "unlimited-svg-gguf"
 folder = "Unlimited-SVG-GGUF"
 source = "baidu/Unlimited-SVG @ b75458ab68df9088cbb3ad64db7ea59ac6d062d6, converted for llama.cpp"
 license = "MIT (Baidu)"
+repo = "Nairod785/Unlimited-SVG-GGUF"
+revision = "5af350dc5e7b836ba2c0aafde1afc21fa713f354"
 
 [[files]]
 name = "Unlimited-SVG-Q8_0.gguf"

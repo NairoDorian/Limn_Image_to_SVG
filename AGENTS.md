@@ -80,8 +80,27 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
 - The window's end-to-end check: start it with `--config src-tauri/tauri.e2e.conf.json`
   (WebView2 DevTools on port 9334, never in a release), then `bun scripts/e2e-traces.ts`;
   `bun run smoke` checks the page code alone in headless Edge.
+- **NVIDIA drivers from 2026 print "CUDA UMD Version: 13.5"**, older ones "CUDA Version: 12.4":
+  parse both (`engine::driver_cuda`), or no GPU is found.
+- **In `references/llama.cpp-svg`, `origin` is ggml-org** (pushes are refused); our fork is the
+  remote `fork`. The upstream PR branch is `unlimited-svg-2048-view`; the engine Limn downloads
+  is built from `limn-engine` (that branch plus `.github/workflows/limn-engine.yml`) on a push.
+- GitHub's Apple Silicon runners can be "not acquired even after multiple attempts": every
+  workflow publishes what succeeded instead of waiting on macOS.
 - Measure a quantization recipe at the expert's **output** on real activations
   (`bench/eval/quant_variants.py`), not by weight error: they disagree (clipping).
+
+## Releases (Sift)
+
+- **Limn**: bump the version in `Cargo.toml`, `app/src-tauri/tauri.conf.json` and
+  `app/package.json`, add its `## <version>` section to `CHANGELOG.md`, then Actions > Release >
+  Run workflow (`publish` ticked). `X.Y.Z-dev.N` goes to the Dev builds lane, `X.Y.Z` to Releases.
+  Everything is signed with the Minisign key 910DDA61A859C536 (secret `LIMN_RELEASE_KEY`; the
+  maintainer keeps the key file offline, never in the repository).
+- **The engine**: push `limn-engine` in the llama.cpp fork (rebased on the PR branch); its
+  release `limn-engine-<commit>` is what `engine::latest()` installs.
+- **The model files**: `scripts/publish-models.sh <folder>` uploads to
+  `Nairod785/Unlimited-SVG-GGUF`; pin the printed revision in `catalog/unlimited-svg-gguf.toml`.
 
 ## Commits (Sift)
 

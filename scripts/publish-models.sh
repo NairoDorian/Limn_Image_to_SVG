@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish the model files Limn downloads to Hugging Face (NairoDorian/Unlimited-SVG-GGUF) and print
+# Publish the model files Limn downloads to Hugging Face (Nairod785/Unlimited-SVG-GGUF) and print
 # the uploaded commit to pin in catalog/unlimited-svg-gguf.toml. Checks every file's sha256 against
 # the catalog first: what is uploaded is what the app verifies. Needs a write login in the runtime
 # folder's HF_HOME (`hf auth login`, run by the maintainer). Python and hf only through uv.
@@ -7,7 +7,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${1:?usage: publish-models.sh <folder holding the .gguf files>}"
-REPO="NairoDorian/Unlimited-SVG-GGUF"
+REPO="Nairod785/Unlimited-SVG-GGUF"
 uvrun() { "$ROOT/scripts/uv-dev.sh" --project "$ROOT/worker" run --frozen --no-sync "$@"; }
 
 uvrun hf auth whoami >/dev/null || { echo "not logged in: run hf auth login (HF_HOME in runtime/cache/hf)" >&2; exit 1; }
