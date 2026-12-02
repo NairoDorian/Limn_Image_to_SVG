@@ -9,6 +9,16 @@ Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
 
 The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
 
+## 0.1.0-dev.4 (2026-12-02)
+
+- **The engine now installs and runs on every Windows PC.** The first engine builds for 0.1.0-dev.3
+  needed OpenSSL, which they did not include: **Engine → Download and use** failed with
+  "the downloaded build does not start" unless another program had put OpenSSL on the PATH. The
+  new builds need nothing beyond Windows and the NVIDIA driver (they include Microsoft's Visual
+  C++ runtime), and 0.1.0-dev.3 installs them too.
+- When an engine build cannot start, Limn now says why (for example "a DLL it needs is
+  missing") instead of only that it failed.
+
 ## 0.1.0-dev.3 (2026-12-01)
 
 - **Engine → Download and use** now picks one package per NVIDIA GPU family, with finished

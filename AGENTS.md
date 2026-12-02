@@ -88,6 +88,11 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
 - GitHub's Apple Silicon runners can be "not acquired even after multiple attempts" (it
   happened with `macos-26` and `macos-latest`; `macos-15` got one in minutes): every workflow
   publishes what succeeded instead of waiting on macOS.
+- **Test what users download from PowerShell (or the window), never from Git Bash**: Git
+  Bash's PATH (`/ucrt64/bin`, `/usr/bin`) holds OpenSSL and other DLLs a user's Windows lacks.
+  The first engine releases imported `libssl-3-x64.dll` from the runner, passed every test in
+  Git Bash and failed in the window (0xC0000135). The engine workflow now fails a build whose
+  files import anything but the system's, NVIDIA's or packed libraries.
 - **GitHub's runners have no NVIDIA driver**: a CUDA binary there cannot start (0xC0000135, no
   `nvcuda.dll`) and Linux cannot link an executable against `libggml-cuda.so` (no `libcuda.so.1`)
   without `-Wl,--allow-shlib-undefined`. Check that the files were built; Limn runs

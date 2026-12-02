@@ -125,20 +125,37 @@ pub fn runtime_path_dirs(build_dir: &Path) -> Vec<PathBuf> {
 
 /// `llama-server --version` of a build (for the status page and the report).
 pub fn version(build_dir: &Path) -> Option<String> {
-    let mut cmd = std::process::Command::new(crate::server::server_exe(build_dir));
+    start_check(build_dir).ok()
+}
+
+/// Start the build's `llama-server --version` as the engine is started (its folder first on the
+/// library path) and return its version, or why it does not start.
+pub fn start_check(build_dir: &Path) -> Result<String> {
+    let mut cmd = Command::new(crate::server::server_exe(build_dir));
     cmd.arg("--version");
     #[cfg(windows)]
     {
         let path = std::env::var_os("PATH").unwrap_or_default();
         let mut dirs = runtime_path_dirs(build_dir);
         dirs.extend(std::env::split_paths(&path));
-        cmd.env("PATH", std::env::join_paths(dirs).ok()?);
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
+        if let Ok(joined) = std::env::join_paths(dirs) {
+            cmd.env("PATH", joined);
+        }
     }
-    let out = cmd.output().ok()?;
+    let out = quiet(&mut cmd).output().context("starting llama-server --version")?;
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
-    text.lines().find(|l| l.starts_with("version:")).map(|l| l.trim_start_matches("version:").trim().to_string())
+    if let Some(l) = text.lines().find(|l| l.starts_with("version:")) {
+        return Ok(l.trim_start_matches("version:").trim().to_string());
+    }
+    // Windows' loader: STATUS_DLL_NOT_FOUND, STATUS_ENTRYPOINT_NOT_FOUND
+    match out.status.code().map(|c| c as u32) {
+        Some(0xC000_0135) => bail!("llama-server does not start: a DLL it needs is missing (0xC0000135)"),
+        Some(0xC000_0139) => bail!("llama-server does not start: a DLL it loads is the wrong version (0xC0000139)"),
+        _ => {}
+    }
+    let tail: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).rev().take(3).collect();
+    let tail: Vec<&str> = tail.into_iter().rev().collect();
+    bail!("llama-server --version failed ({}){}", out.status, if tail.is_empty() { String::new() } else { format!(": {}", tail.join(" / ")) })
 }
 
 // ---- downloads: the fork's releases ---------------------------------------------------------
@@ -460,7 +477,7 @@ pub fn install(engine_dir: &Path, rel: &Release, cancel: &AtomicBool, progress: 
             move_files(&rt_dir, &root)?;
         }
         progress("test", 0, 1);
-        let ver = version(&root).context("the downloaded build does not start (llama-server --version failed)")?;
+        let ver = start_check(&root).context("the downloaded engine build does not start; nothing was installed")?;
         let dst = engine_dir.join(&rel.build_name);
         let _ = std::fs::remove_dir_all(&dst);
         std::fs::rename(&root, &dst).with_context(|| format!("moving the build into {}", dst.display()))?;

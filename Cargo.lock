@@ -2160,7 +2160,7 @@ dependencies = [
 
 [[package]]
 name = "limn-app"
-version = "0.1.0-dev.3"
+version = "0.1.0-dev.4"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -2179,7 +2179,7 @@ dependencies = [
 
 [[package]]
 name = "limn-cli"
-version = "0.1.0-dev.3"
+version = "0.1.0-dev.4"
 dependencies = [
  "anyhow",
  "clap",
@@ -2189,7 +2189,7 @@ dependencies = [
 
 [[package]]
 name = "limn-core"
-version = "0.1.0-dev.3"
+version = "0.1.0-dev.4"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -2211,7 +2211,7 @@ dependencies = [
 
 [[package]]
 name = "limn-sign"
-version = "0.1.0-dev.3"
+version = "0.1.0-dev.4"
 dependencies = [
  "anyhow",
  "minisign",

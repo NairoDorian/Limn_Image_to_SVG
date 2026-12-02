@@ -178,6 +178,11 @@ impl Server {
                 if let Ok(Some(status)) = child.try_wait() {
                     g.child = None;
                     drop(g);
+                    if status.code().map(|c| c as u32) == Some(0xC000_0135) {
+                        bail!(
+                            "llama-server could not start: a DLL it needs is missing (0xC0000135). Install the newest engine build: Engine → Download and use."
+                        );
+                    }
                     bail!("llama-server exited with {status}.\n{}", self.log_tail(25));
                 }
             }
