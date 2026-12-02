@@ -55,6 +55,8 @@ export interface Job {
   tokens: number;
   started: number;
   firstToken: number | null;
+  /** when the current image finished (the clock stops there), or null while it runs */
+  finished: number | null;
   quant: string;
   note: string | null;
   outcomes: Outcome[];
@@ -129,7 +131,7 @@ export async function startTrace(preset: string, seed: number, outDir: string | 
   const inp = input();
   if (!inp) return;
   const target = inp.is_folder ? inp.path.replace(/[\\/][^\\/]+$/, "") : inp.path;
-  setJob({ running: true, file: "", index: 0, total: inp.images, stage: "starting", tokens: 0, started: performance.now(), firstToken: null, quant: "", note: null, outcomes: [], error: null, cancelled: false });
+  setJob({ running: true, file: "", index: 0, total: inp.images, stage: "starting", tokens: 0, started: performance.now(), firstToken: null, finished: null, quant: "", note: null, outcomes: [], error: null, cancelled: false });
   try {
     await commands.traceStart({ input: target, out_dir: outDir, preset, seed });
   } catch (e) {
@@ -151,7 +153,7 @@ function onEvent(e: TraceEventPayload) {
       addLog(`engine ${e.state}${e.seconds != null ? ` in ${e.seconds.toFixed(1)} s` : ""}`);
       break;
     case "file_start":
-      setJob((j) => (j ? { ...j, file: e.file, index: e.index, total: e.total, tokens: 0, stage: "prepare", started: performance.now(), firstToken: null } : j));
+      setJob((j) => (j ? { ...j, file: e.file, index: e.index, total: e.total, tokens: 0, stage: "prepare", started: performance.now(), firstToken: null, finished: null } : j));
       onNewImage?.(e.file);
       break;
     case "stage":
@@ -166,7 +168,7 @@ function onEvent(e: TraceEventPayload) {
       break;
     case "file_done":
       live?.finish();
-      setJob((j) => (j ? { ...j, outcomes: [...j.outcomes, e.outcome] } : j));
+      setJob((j) => (j ? { ...j, outcomes: [...j.outcomes, e.outcome], tokens: e.outcome.tokens, finished: performance.now() } : j));
       addLog(`${e.outcome.svg_path ?? "no SVG"}: ${e.outcome.tokens} tokens, ${(e.outcome.seconds ?? 0).toFixed(1)} s, ended: ${e.outcome.stop}${e.outcome.warnings.length ? ` (${e.outcome.warnings.join("; ")})` : ""}`);
       break;
     case "file_error":
@@ -328,7 +330,7 @@ export async function start() {
   await events.traceEvent.listen((ev) => onEvent(ev.payload as unknown as TraceEventPayload));
   await events.traceDone.listen((ev) => {
     const d = ev.payload;
-    setJob((j) => (j ? { ...j, running: false, error: d.error, cancelled: d.cancelled, stage: "done" } : j));
+    setJob((j) => (j ? { ...j, running: false, error: d.error, cancelled: d.cancelled, stage: "done", finished: j.finished ?? performance.now() } : j));
     if (d.error) addLog(`error: ${d.error}`);
     void refresh();
   });

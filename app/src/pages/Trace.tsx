@@ -54,7 +54,7 @@ export default function Trace(): JSX.Element {
   const running = () => !!job()?.running;
   const elapsed = () => {
     const j = job();
-    return j ? ((j.running ? now() : now()) - j.started) / 1000 : 0;
+    return j ? ((j.finished ?? now()) - j.started) / 1000 : 0;
   };
   const last = () => {
     const o = job()?.outcomes ?? [];

@@ -17,7 +17,7 @@ the model writes them. Nothing leaves your computer while it traces.
 
 A desktop app for Windows, Linux and macOS (Apple Silicon), and the `limn` command line.
 
-![Limn tracing a flowchart: the image on the left, the pen's live redrawing in the middle, the SVG code on the right, the machine's load in the footer](docs/images/limn-window.png)
+![Limn tracing a bar chart on an RTX 4070 Laptop GPU, recorded at real speed: the image on the left, the pen redrawing it shape by shape in the middle, the SVG code streaming on the right, then the finished SVG (46 elements, 17 text labels, 808 tokens in 8.7 s)](docs/images/limn-demo.gif)
 
 ## Install
 

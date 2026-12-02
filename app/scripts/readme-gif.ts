@@ -63,16 +63,34 @@ function send(method: string, params: object = {}) {
 }
 const evaluate = async (expr: string) =>
   (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result?.result?.value;
-const store = `await import("/src/lib/store.ts")`;
+// a fresh page (no store module this script imported before), then the store module the page
+// itself runs: after a hot reload Vite serves it as /src/lib/store.ts?t=<time>, even across page
+// reloads, and importing plain /src/lib/store.ts would give this script a second store that
+// hears no trace events (it waited forever on "starting")
+await send("Page.reload", { ignoreCache: true });
+await Bun.sleep(5000);
+const storeUrl: string = await evaluate(`(() => {
+  const urls = performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.includes("/src/lib/store.ts"));
+  const stamp = (u) => Number(new URL(u).searchParams.get("t") ?? 0);
+  return urls.sort((a, b) => stamp(a) - stamp(b)).at(-1) ?? "/src/lib/store.ts";
+})()`);
+console.log(`store: ${storeUrl}`);
+const store = `await import(${JSON.stringify(storeUrl)})`;
 const waitTrace = async () => {
   for (let i = 0; i < 900; i++) {
     await Bun.sleep(500);
-    if (!(await evaluate(`import("/src/lib/store.ts").then((s) => !!s.job()?.running)`))) return;
+    if (!(await evaluate(`import(${JSON.stringify(storeUrl)}).then((s) => !!s.job()?.running)`))) return;
   }
   throw new Error("the trace did not finish in 7.5 minutes");
 };
-
-await Bun.sleep(3000);
+// the pen has drawn the last shape: the drawer hides it once the trace ended and its queue is empty
+const waitPen = async () => {
+  for (let i = 0; i < 240; i++) {
+    if (await evaluate(`!!document.querySelector(".pd-pen")?.hidden`)) return true;
+    await Bun.sleep(250);
+  }
+  return false;
+};
 // the theme, and absolute paths cut to their last part wherever they appear on screen
 console.log(
   await evaluate(`(async () => {
@@ -100,11 +118,12 @@ await evaluate(`(async () => { const s = ${store}; await s.chooseInput(${JSON.st
 await Bun.sleep(1800);
 console.log(await evaluate(`(async () => { const s = ${store}; await s.startTrace("exact", 0, ${JSON.stringify(outDir)}); return s.job() ? "tracing" : "no job: " + s.inputError(); })()`));
 await waitTrace();
-await Bun.sleep(8000); // the pen finishes its backlog, then the finished result stays a moment
+console.log((await waitPen()) ? "pen done" : "the pen was still drawing after 60 s");
+await Bun.sleep(2500); // the finished result stays a moment
 await send("Page.stopScreencast");
 await Bun.sleep(300);
 
-const result = await evaluate(`import("/src/lib/store.ts").then((s) => JSON.stringify({ error: s.job()?.error, outcomes: s.job()?.outcomes?.map((o) => ({ elements: o.elements, tokens: o.tokens, ended: o.ended })) }))`);
+const result = await evaluate(`import(${JSON.stringify(storeUrl)}).then((s) => JSON.stringify({ error: s.job()?.error, outcomes: s.job()?.outcomes?.map((o) => ({ elements: o.elements, tokens: o.tokens, ended: o.ended })) }))`);
 writeFileSync(join(framesDir, "frames.json"), JSON.stringify(frames));
 console.log(`${frames.length} frames over ${frames.length ? (frames.at(-1)!.t - frames[0].t).toFixed(1) : 0} s; ${result}`);
 ws.close();
