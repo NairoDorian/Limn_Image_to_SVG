@@ -9,6 +9,15 @@ Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
 
 The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
 
+## 0.1.0 (2026-12-12)
+
+First stable release of Limn: Baidu's Unlimited-SVG running locally on Windows, Linux and macOS (Apple Silicon).
+
+Since 0.1.0-dev.4:
+- **macOS GPU memory detection (#1).** Limn now reads Apple Silicon's Metal working-set limit (`hw.memsize` / `iogpu.wired_limit_mb`) instead of querying `nvidia-smi`, which previously read as 0.0 GB and stopped every Mac trace at 816 tokens. 8 GB Macs now run Q4_K_M with an 8-bit KV cache up to the full 30,000 tokens; 16 GB and 24 GB+ Macs run Q8_0 with an exact f16 KV cache at 30,000 tokens.
+- **Manual token cap in Settings and the CLI.** **Settings → Model size → Token cap** lets you switch from Auto to Manual (4k / 8k / 16k / 30k presets or any cap from 512 to 30,000 tokens), and `limn trace --max-tokens` honors the requested cap directly.
+- **Reliable status clock, error display, and engine shutdown.** The Trace page clock now stops when a trace ends or fails (instead of counting forever), per-file trace errors are shown on the Trace page instead of a green "done" indicator, changing settings while the engine is warm no longer misreads free VRAM, and `llama-server` now stops cleanly when quitting Limn on macOS.
+
 ## 0.1.0-dev.4 (2026-12-02)
 
 - **The engine now installs and runs on every Windows PC.** The first engine builds for 0.1.0-dev.3
