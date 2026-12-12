@@ -339,6 +339,7 @@ fn run() -> Result<i32> {
         },
         Cmd::Trace { input, out, preset, seed, quant, kv, max_tokens, no_loop_guard, keep_canvas, keep_raw, json } => {
             let t = &cfg.trace;
+            let auto_cap = max_tokens.is_none() && t.auto_token_cap;
             let opts = trace::Options {
                 preset: preset.unwrap_or_else(|| t.preset.clone()),
                 seed: seed.unwrap_or(t.seed),
@@ -348,7 +349,15 @@ fn run() -> Result<i32> {
                 keep_raw: keep_raw || t.keep_raw,
                 out_dir: out,
             };
-            return trace_cmd(&cfg, &input, opts, quant.unwrap_or_else(|| t.quant.clone()), kv.unwrap_or_else(|| cfg.engine.kv.clone()), json);
+            return trace_cmd(
+                &cfg,
+                &input,
+                opts,
+                quant.unwrap_or_else(|| t.quant.clone()),
+                kv.unwrap_or_else(|| cfg.engine.kv.clone()),
+                auto_cap,
+                json,
+            );
         }
     }
     Ok(0)
@@ -502,7 +511,7 @@ fn update(action: UpdateCmd) -> Result<i32> {
     Ok(0)
 }
 
-fn trace_cmd(cfg: &Config, input: &Path, mut opts: trace::Options, quant: String, kv: String, json: bool) -> Result<i32> {
+fn trace_cmd(cfg: &Config, input: &Path, mut opts: trace::Options, quant: String, kv: String, auto_cap: bool, json: bool) -> Result<i32> {
     let images = images_in(input)?;
     if images.is_empty() {
         bail!("no images in {}", input.display());
@@ -510,7 +519,7 @@ fn trace_cmd(cfg: &Config, input: &Path, mut opts: trace::Options, quant: String
     let engine_dir = paths::engine_dir()?;
     let build = engine::current(&engine_dir)?;
     let models_dir = paths::models_dir()?;
-    let p = plan::plan(plan::free_vram_gib(), &quant, &kv, &models::available_quants(&models_dir), opts.max_new_tokens);
+    let p = plan::plan_with_cap(plan::free_vram_gib(), &quant, &kv, &models::available_quants(&models_dir), opts.max_new_tokens, auto_cap);
     opts.max_new_tokens = p.max_new_tokens;
     let (decoder, projector) = models::files_for(&models_dir, &p.quant)?;
     let t0 = Instant::now();

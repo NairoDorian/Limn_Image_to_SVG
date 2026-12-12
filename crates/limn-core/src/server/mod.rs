@@ -240,6 +240,9 @@ impl Server {
                 payload[k] = v.clone();
             }
         }
+        if cancel.load(Ordering::Relaxed) {
+            return Ok(Completion { stop: "cancel".into(), ..Completion::default() });
+        }
         let response = self.http.post(format!("{}/completion", self.base_url())).json(&payload).send()?;
         if !response.status().is_success() {
             let status = response.status();
@@ -249,6 +252,11 @@ impl Server {
         let mut out = Completion::default();
         let reader = BufReader::new(response);
         for line in reader.lines() {
+            if cancel.load(Ordering::Relaxed) {
+                out.stop = "cancel".into();
+                out.tokens = out.token_ids.len() as u64;
+                return Ok(out); // dropping the response closes the connection: the engine stops
+            }
             let line = line?;
             let Some(data) = line.strip_prefix("data: ") else { continue };
             let chunk: Value = serde_json::from_str(data).map_err(|e| anyhow!("bad stream chunk: {e}: {data}"))?;

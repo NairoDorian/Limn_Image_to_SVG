@@ -135,7 +135,7 @@ export async function startTrace(preset: string, seed: number, outDir: string | 
   try {
     await commands.traceStart({ input: target, out_dir: outDir, preset, seed });
   } catch (e) {
-    setJob((j) => (j ? { ...j, running: false, error: errText(e) } : j));
+    setJob((j) => (j ? { ...j, running: false, error: errText(e), finished: performance.now() } : j));
   }
 }
 
@@ -173,6 +173,7 @@ function onEvent(e: TraceEventPayload) {
       break;
     case "file_error":
       live?.finish();
+      setJob((j) => (j ? { ...j, error: e.error, finished: performance.now() } : j));
       addLog(`error: ${e.file}: ${e.error}`);
       break;
     case "warning":
@@ -330,7 +331,7 @@ export async function start() {
   await events.traceEvent.listen((ev) => onEvent(ev.payload as unknown as TraceEventPayload));
   await events.traceDone.listen((ev) => {
     const d = ev.payload;
-    setJob((j) => (j ? { ...j, running: false, error: d.error, cancelled: d.cancelled, stage: "done", finished: j.finished ?? performance.now() } : j));
+    setJob((j) => (j ? { ...j, running: false, error: d.error ?? j.error, cancelled: d.cancelled, stage: "done", finished: j.finished ?? performance.now() } : j));
     if (d.error) addLog(`error: ${d.error}`);
     void refresh();
   });

@@ -21,8 +21,11 @@ pub struct Trace {
     /// exact (greedy) | drawing (temperature 0.3) | photo (0.6): Baidu's README advice
     pub preset: String,
     pub seed: u32,
-    /// Baidu's cap
+    /// Baidu's cap (when `auto_token_cap` is true, this is the upper bound fitted to the GPU;
+    /// when false, the trace runs with this cap directly)
     pub max_new_tokens: u32,
+    /// fit the token cap to the GPU's free memory (true) or use `max_new_tokens` as set (false)
+    pub auto_token_cap: bool,
     /// stop a trace stuck repeating (no token before it changes)
     pub loop_guard: bool,
     /// keep the model's 1024 square (grey bars included) instead of cropping to the image
@@ -37,6 +40,7 @@ impl Default for Trace {
             preset: "exact".into(),
             seed: 0,
             max_new_tokens: 30000,
+            auto_token_cap: true,
             loop_guard: true,
             keep_canvas: false,
             keep_raw: false,
@@ -126,6 +130,14 @@ impl Config {
             .into();
             return Ok(());
         }
+        if key == "trace.max_new_tokens" {
+            let n: u32 = value.trim().parse().context("a whole number")?;
+            if !(crate::plan::MIN_NEW_TOKENS..=crate::plan::MAX_NEW_TOKENS).contains(&n) {
+                anyhow::bail!("trace.max_new_tokens must be between {} and {}", crate::plan::MIN_NEW_TOKENS, crate::plan::MAX_NEW_TOKENS);
+            }
+            self.trace.max_new_tokens = n;
+            return Ok(());
+        }
         let mut doc: toml::Table = toml::from_str(&toml::to_string(self)?)?;
         let (section, name) = key.split_once('.').context("use section.key, e.g. trace.preset")?;
         let table = doc.get_mut(section).and_then(|v| v.as_table_mut()).with_context(|| format!("no section [{section}]"))?;
@@ -180,5 +192,22 @@ mod tests {
         assert!(cfg.set("updates.lane", "nightly").is_err());
         cfg.set("updates.check_at_startup", "true").expect("a plain key");
         assert!(cfg.updates.check_at_startup);
+    }
+
+    #[test]
+    fn token_cap_defaults_and_validation() {
+        let mut cfg = Config::default();
+        assert!(cfg.trace.auto_token_cap);
+        assert_eq!(cfg.trace.max_new_tokens, 30_000);
+        cfg.set("trace.auto_token_cap", "false").expect("manual mode");
+        assert!(!cfg.trace.auto_token_cap);
+        cfg.set("trace.max_new_tokens", "12000").expect("valid cap");
+        assert_eq!(cfg.trace.max_new_tokens, 12_000);
+        assert!(cfg.set("trace.max_new_tokens", "100").is_err());
+        assert!(cfg.set("trace.max_new_tokens", "50000").is_err());
+
+        // older settings.toml without auto_token_cap still loads with auto enabled
+        let loaded: Config = toml::from_str("[trace]\nmax_new_tokens = 30000\n").unwrap();
+        assert!(loaded.trace.auto_token_cap);
     }
 }

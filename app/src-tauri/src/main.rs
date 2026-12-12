@@ -34,6 +34,8 @@ struct Warm {
     /// the settings it was planned for; the same settings reuse it (and its plan)
     key: String,
     plan: plan::Plan,
+    /// the GPU free memory measured right before this engine started
+    free_gib: Option<f64>,
     last_used: Instant,
 }
 static ENGINE: LazyLock<Mutex<Option<Warm>>> = LazyLock::new(|| Mutex::new(None));
@@ -75,13 +77,13 @@ fn stop_engine(app: &AppHandle) {
 
 /// The settings a warm engine was planned for (decoder size, KV cache, token cap, flash attention).
 fn plan_key(cfg: &Config) -> String {
-    format!("{}|{}|{}|{}", cfg.trace.quant, cfg.engine.kv, cfg.trace.max_new_tokens, cfg.engine.flash_attn)
+    format!("{}|{}|{}|{}|{}", cfg.trace.quant, cfg.engine.kv, cfg.trace.max_new_tokens, cfg.trace.auto_token_cap, cfg.engine.flash_attn)
 }
 
-/// The warm engine's plan when it runs with these settings.
-fn warm_plan(key: &str) -> Option<plan::Plan> {
+/// The warm engine's plan and pre-load free memory when it is running.
+fn warm_snapshot() -> Option<(String, plan::Plan, Option<f64>)> {
     let g = ENGINE.lock().unwrap_or_else(|p| p.into_inner());
-    g.as_ref().filter(|w| w.key == key && w.server.is_running()).map(|w| w.plan.clone())
+    g.as_ref().filter(|w| w.server.is_running()).map(|w| (w.key.clone(), w.plan.clone(), w.free_gib))
 }
 
 /// The engine for these settings: the warm one when it matches, else a fresh one planned for the
@@ -107,14 +109,15 @@ fn engine_for(app: &AppHandle, cfg: &Config, cancel: &AtomicBool) -> anyhow::Res
     }
     let build = engine::current(&paths::engine_dir()?)?;
     let models_dir = paths::models_dir()?;
-    let p = plan::plan(plan::free_vram_gib(), &cfg.trace.quant, &cfg.engine.kv, &models::available_quants(&models_dir), cfg.trace.max_new_tokens);
+    let free = plan::free_vram_gib();
+    let p = plan::plan_with_cap(free, &cfg.trace.quant, &cfg.engine.kv, &models::available_quants(&models_dir), cfg.trace.max_new_tokens, cfg.trace.auto_token_cap);
     let (decoder, projector) = models::files_for(&models_dir, &p.quant)?;
     let args = limn_core::server_args(&decoder, &projector, &p, &cfg.engine.flash_attn);
     let srv = Arc::new(server::Server::new(&build, args, &paths::log_dir()));
     let _ = EngineState { state: "starting".into() }.emit(app);
     srv.ensure_ready(cancel)?;
     let _ = EngineState { state: "ready".into() }.emit(app);
-    *ENGINE.lock().unwrap_or_else(|p| p.into_inner()) = Some(Warm { server: srv.clone(), key, plan: p.clone(), last_used: Instant::now() });
+    *ENGINE.lock().unwrap_or_else(|p| p.into_inner()) = Some(Warm { server: srv.clone(), key, plan: p.clone(), free_gib: free, last_used: Instant::now() });
     Ok((srv, p))
 }
 
@@ -339,7 +342,8 @@ async fn settings_get() -> Result<Config, String> {
 
 #[tauri::command]
 #[specta::specta]
-async fn settings_save(settings: Config) -> Result<(), String> {
+async fn settings_save(mut settings: Config) -> Result<(), String> {
+    settings.trace.max_new_tokens = settings.trace.max_new_tokens.clamp(plan::MIN_NEW_TOKENS, plan::MAX_NEW_TOKENS);
     settings.save().map_err(err)
 }
 
@@ -412,13 +416,20 @@ async fn set_folder(kind: String, path: String) -> Result<(), String> {
 fn gpu_plan() -> GpuPlan {
     let cfg = Config::load().unwrap_or_default();
     let available = paths::models_dir().map(|d| models::available_quants(&d)).unwrap_or_default();
-    // while our engine runs, its memory is ours: show the plan it was started with
-    if let Some(p) = warm_plan(&plan_key(&cfg)) {
-        return GpuPlan { plan: p, available, has_gpu: true };
+    let key = plan_key(&cfg);
+    // while our engine runs, its memory is ours: show its plan if settings match, or re-plan
+    // against the free memory measured before it started (engine_for stops it before reloading)
+    if let Some((w_key, w_plan, w_free)) = warm_snapshot() {
+        let p = if w_key == key {
+            w_plan
+        } else {
+            plan::plan_with_cap(w_free, &cfg.trace.quant, &cfg.engine.kv, &available, cfg.trace.max_new_tokens, cfg.trace.auto_token_cap)
+        };
+        return GpuPlan { plan: p, available, has_gpu: w_free.is_some() };
     }
     let free = plan::free_vram_gib();
     GpuPlan {
-        plan: plan::plan(free, &cfg.trace.quant, &cfg.engine.kv, &available, cfg.trace.max_new_tokens),
+        plan: plan::plan_with_cap(free, &cfg.trace.quant, &cfg.engine.kv, &available, cfg.trace.max_new_tokens, cfg.trace.auto_token_cap),
         available,
         has_gpu: free.is_some(),
     }
@@ -803,6 +814,12 @@ fn main() {
             start_meters(app.handle().clone());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Limn");
+        .build(tauri::generate_context!())
+        .expect("error while building Limn")
+        .run(|app, event| {
+            // Ensure llama-server stops with the app on every OS (macOS has no Job Object or PDEATHSIG).
+            if matches!(event, tauri::RunEvent::Exit) {
+                stop_engine(app);
+            }
+        });
 }

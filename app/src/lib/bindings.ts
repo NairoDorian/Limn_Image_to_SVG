@@ -590,8 +590,13 @@ export type Trace_Deserialize = {
 	/**  exact (greedy) | drawing (temperature 0.3) | photo (0.6): Baidu's README advice */
 	preset?: string,
 	seed?: number,
-	/**  Baidu's cap */
+	/**
+	 *  Baidu's cap (when `auto_token_cap` is true, this is the upper bound fitted to the GPU;
+	 *  when false, the trace runs with this cap directly)
+	 */
 	max_new_tokens?: number,
+	/**  fit the token cap to the GPU's free memory (true) or use `max_new_tokens` as set (false) */
+	auto_token_cap?: boolean,
 	/**  stop a trace stuck repeating (no token before it changes) */
 	loop_guard?: boolean,
 	/**  keep the model's 1024 square (grey bars included) instead of cropping to the image */
@@ -606,8 +611,13 @@ export type Trace_Serialize = {
 	/**  exact (greedy) | drawing (temperature 0.3) | photo (0.6): Baidu's README advice */
 	preset: string,
 	seed: number,
-	/**  Baidu's cap */
+	/**
+	 *  Baidu's cap (when `auto_token_cap` is true, this is the upper bound fitted to the GPU;
+	 *  when false, the trace runs with this cap directly)
+	 */
 	max_new_tokens: number,
+	/**  fit the token cap to the GPU's free memory (true) or use `max_new_tokens` as set (false) */
+	auto_token_cap: boolean,
 	/**  stop a trace stuck repeating (no token before it changes) */
 	loop_guard: boolean,
 	/**  keep the model's 1024 square (grey bars included) instead of cropping to the image */

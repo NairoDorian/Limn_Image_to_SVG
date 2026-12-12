@@ -30,6 +30,9 @@ import {
 
 type UpdateLane = "release" | "dev";
 const RELEASES = "https://github.com/NairoDorian/Limn_Image_to_SVG/releases";
+const TOKEN_CAP_PRESETS = [4000, 8000, 16000, 30000] as const;
+const MIN_TOKENS = 512;
+const MAX_TOKENS = 30000;
 
 /** What the last check found, or the downloaded update ready to install. */
 function UpdateSummary(props: { showNotes: boolean; toggleNotes: () => void }): JSX.Element {
@@ -293,7 +296,7 @@ export default function SettingsPage(): JSX.Element {
             <Group title="Model size">
               <Setting
                 title="Decoder"
-                desc={`Auto picks Q8_0 when the GPU has room (8 GB cards) and Q4_K_M otherwise (6 GB). Now: ${gpuPlan()?.plan.quant ?? "?"}.${gpuPlan()?.plan.note ? ` ${gpuPlan()!.plan.note}` : ""}`}
+                desc={`Auto picks Q8_0 when the GPU has room (8 GB cards, 16 GB+ Macs) and Q4_K_M otherwise (6 GB cards, 8 GB Macs). Now: ${gpuPlan()?.plan.quant ?? "?"}.${gpuPlan()?.plan.note ? ` ${gpuPlan()!.plan.note}` : ""}`}
               >
                 <Seg
                   label="Decoder"
@@ -318,9 +321,56 @@ export default function SettingsPage(): JSX.Element {
                   onChange={(v) => set((n) => (n.engine.kv = v))}
                 />
               </Setting>
+              <Setting
+                title="Token cap"
+                desc={
+                  c().trace.auto_token_cap
+                    ? `Auto fits the trace length to this GPU's memory (up to ${c().trace.max_new_tokens.toLocaleString()}). Now: ${gpuPlan()?.plan.max_new_tokens.toLocaleString() ?? "?"} tokens.`
+                    : `Manual cap: ${c().trace.max_new_tokens.toLocaleString()} tokens (Baidu's cap is 30,000). A cap larger than this GPU fits can be slow or run out of memory.`
+                }
+                info="Auto shortens the cap only when GPU memory is too tight for 30,000 tokens. Manual runs with the exact token cap you choose."
+                infoDefault="Auto (up to 30,000)"
+              >
+                <Seg
+                  label="Token cap"
+                  value={c().trace.auto_token_cap ? "auto" : "manual"}
+                  options={[
+                    { value: "auto", label: "Auto" },
+                    { value: "manual", label: "Manual" },
+                  ]}
+                  onChange={(v) => set((n) => (n.trace.auto_token_cap = v === "auto"))}
+                />
+              </Setting>
+              <Show when={!c().trace.auto_token_cap}>
+                <Setting sub title="Maximum tokens" desc="512 to 30,000 tokens per image. Higher caps reserve more GPU memory for the KV cache.">
+                  <Seg
+                    label="Token cap presets"
+                    value={TOKEN_CAP_PRESETS.includes(c().trace.max_new_tokens as (typeof TOKEN_CAP_PRESETS)[number]) ? String(c().trace.max_new_tokens) : ""}
+                    options={TOKEN_CAP_PRESETS.map((n) => ({ value: String(n), label: `${n / 1000}k` }))}
+                    onChange={(v) => set((n) => (n.trace.max_new_tokens = Number(v)))}
+                  />
+                  <input
+                    class="input mono"
+                    type="number"
+                    aria-label="Maximum tokens"
+                    min={MIN_TOKENS}
+                    max={MAX_TOKENS}
+                    step={500}
+                    style={{ width: "86px" }}
+                    value={c().trace.max_new_tokens}
+                    onChange={(e) => {
+                      const raw = Number(e.currentTarget.value);
+                      if (!Number.isFinite(raw)) return;
+                      const clamped = Math.max(MIN_TOKENS, Math.min(MAX_TOKENS, Math.round(raw)));
+                      e.currentTarget.value = String(clamped);
+                      set((n) => (n.trace.max_new_tokens = clamped));
+                    }}
+                  />
+                </Setting>
+              </Show>
             </Group>
             <Group title="Tracing">
-              <Setting title="Stop a trace stuck in a loop" desc="When the model keeps repeating the same few tokens (it can on very busy images), stop instead of running to the 30,000-token cap. Nothing written before changes.">
+              <Setting title="Stop a trace stuck in a loop" desc="When the model keeps repeating the same few tokens (it can on very busy images), stop instead of running to the token cap. Nothing written before changes.">
                 <Toggle label="Loop guard" checked={c().trace.loop_guard} onChange={(v) => set((n) => (n.trace.loop_guard = v))} />
               </Setting>
               <Setting title="Keep the square canvas" desc="The model draws on a square with grey bars around the image; by default the SVG is cropped to the image (exact: no shape changes).">

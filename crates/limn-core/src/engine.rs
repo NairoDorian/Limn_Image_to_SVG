@@ -142,6 +142,15 @@ pub fn start_check(build_dir: &Path) -> Result<String> {
             cmd.env("PATH", joined);
         }
     }
+    #[cfg(target_os = "linux")]
+    {
+        let cur = std::env::var_os("LD_LIBRARY_PATH").unwrap_or_default();
+        let mut dirs = runtime_path_dirs(build_dir);
+        dirs.extend(std::env::split_paths(&cur));
+        if let Ok(joined) = std::env::join_paths(dirs) {
+            cmd.env("LD_LIBRARY_PATH", joined);
+        }
+    }
     let out = quiet(&mut cmd).output().context("starting llama-server --version")?;
     let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     if let Some(l) = text.lines().find(|l| l.starts_with("version:")) {

@@ -41,7 +41,9 @@ export default function Trace(): JSX.Element {
 
   onSettled(() => {
     onImageStart(() => fresh());
-    const t = setInterval(() => setNow(performance.now()), 250);
+    const t = setInterval(() => {
+      if (job()?.running) setNow(performance.now());
+    }, 250);
     // Solid 2: onSettled returns its cleanup
     return () => {
       clearInterval(t);
@@ -54,7 +56,7 @@ export default function Trace(): JSX.Element {
   const running = () => !!job()?.running;
   const elapsed = () => {
     const j = job();
-    return j ? ((j.finished ?? now()) - j.started) / 1000 : 0;
+    return j ? Math.max(0, ((j.finished ?? now()) - j.started) / 1000) : 0;
   };
   const last = () => {
     const o = job()?.outcomes ?? [];

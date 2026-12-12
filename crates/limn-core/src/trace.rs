@@ -105,7 +105,7 @@ pub fn trace_image(
         stop: stop.clone(),
         tokens: completion.tokens,
         seconds: t0.elapsed().as_secs_f64(),
-        read_seconds: completion.prompt_ms / 1000.0,
+        read_seconds: if completion.prompt_ms > 0.0 { completion.prompt_ms / 1000.0 } else { first_token.unwrap_or(0.0) },
         decode_tok_per_s: completion.decode_tok_per_s,
         elements: 0,
         texts: 0,
