@@ -9,6 +9,15 @@ Limn's releases follow **Semantic Versioning 2.0.0 (`MAJOR.MINOR.PATCH`)**:
 
 The release workflow (`.github/workflows/release.yml`) takes a release's notes from its section here.
 
+## 0.1.1 (2026-12-12)
+
+SVG quality & compatibility, faster Trace workflows, and updated dependencies and engine builds.
+
+- **Cleaner, more compatible SVGs.** Limn now renames body `id` attributes that collide with `<defs>` IDs (so gradients and patterns no longer turn black in Figma, Adobe Illustrator, or `resvg`), writes a clearly marked `<name>.partial.svg` copy if a trace stops early (cap, loop guard, or Cancel) instead of losing drawn work, and adds one-click **Illustrator SVG** export (and `limn dev illustrator`) with `(0, 0)` artboard origin, `xlink:href`, single `font-family`, and explicit `<text>` styles.
+- **Better Trace studio.** Drag-and-drop images or folders onto the window or paste from the clipboard (`Ctrl+V` / `Cmd+V`), switch between **Panels**, **Compare** (draggable A/B overlay slider with zoom), and **Layers** (toggle semantic `<g>` groups), switch canvas backdrops (**Paper** / **Dark** / **Grid**) for white or transparent artwork, pick seeds for **Drawing** and **Photo** variations, copy the SVG with one click, see live `tok/s` and token-cap progress, and use keyboard shortcuts (`Ctrl/Cmd+O`, `Ctrl/Cmd+Enter`, `Escape`).
+- **Appearance, Logs, and CLI diagnostics.** Added **Settings → Appearance → Theme** (`System` / `Light` / `Dark`), **Copy** and **Clear** buttons on Logs, and `limn doctor` to inspect GPU, memory plan, engine, and models in one command.
+- **Updated dependencies and engine.** Updated Rust crates, SolidJS 2.0.5 / Vite 8.4.2, PyTorch nightly (`2.17.0.dev20261212+cu135` in the worker lock), and rebased our `llama.cpp` fork onto latest upstream `master` (+323 commits).
+
 ## 0.1.0 (2026-12-12)
 
 First stable release of Limn: Baidu's Unlimited-SVG running locally on Windows, Linux and macOS (Apple Silicon).
