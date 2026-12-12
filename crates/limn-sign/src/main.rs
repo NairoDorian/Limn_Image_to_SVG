@@ -99,7 +99,8 @@ fn keygen(secret_out: &Path, public_out: &Path) -> Result<()> {
     if secret_out.exists() {
         bail!("refusing to overwrite the secret key at {}", secret_out.display());
     }
-    let pair = minisign::KeyPair::generate_unencrypted_keypair().map_err(|e| anyhow!("generating the key pair: {e}"))?;
+    let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)
+        .map_err(|e| anyhow!("generating the key pair: {e}"))?;
     let sk_box = pair.sk.to_box(None).map_err(|e| anyhow!("encoding the secret key: {e}"))?.to_string();
     let pk_box = pair.pk.to_box().map_err(|e| anyhow!("encoding the public key: {e}"))?.to_string();
     for p in [secret_out, public_out] {

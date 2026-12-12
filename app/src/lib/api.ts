@@ -3,7 +3,7 @@
    a command a page calls, its arguments and what it returns are the Rust side's own. A command
    that fails throws its error text. */
 
-export { commands, events } from "./bindings";
+export { commands, events, tauriEvents } from "./bindings";
 
 export type {
   AppUpdateDone_Serialize as AppUpdateDone,

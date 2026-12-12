@@ -382,3 +382,20 @@ would otherwise apply its default `top_k=50` when `do_sample=True`.
   144.1's SVG module renders no `<text>` (no font manager). The bench renders with the official
   **resvg 0.50.0** command line (`runtime/tools/`, sha256-checked): the renderer the app will use.
 - Baidu's demo GIF is 640x188 per frame: too small to serve as test input.
+
+## 2026-12-12: GitHub ecosystem survey (8 reference projects)
+
+Surveyed page 1 of GitHub searches for `Unlimited-SVG` (best match, stars, recently updated) and
+cloned 8 distinct, high-signal projects into `references/` (git-ignored, read as source only):
+
+| Project | Stack | Standout ideas | What we take for Limn |
+|---|---|---|---|
+| `fish2lab/unlimited-svg-mlx` | Python / MLX + CLI + Playground | `sanitize_svg_ids`: renames body `id="..."` attributes that collide with `<defs>` IDs (Unlimited-SVG often emits both `<linearGradient id="coat">` and `<g id="coat">`, which breaks `url(#coat)` in strict renderers like `resvg`, Figma, and Illustrator); progressive timelapse export | Adopt lossless `sanitize_duplicate_ids` in `crates/limn-core/src/svg.rs` (no-op when IDs do not collide; fixes broken fills in Figma/Illustrator/resvg) |
+| `biaoto/ComfyUI-AdobeSVG` | Python / ComfyUI | Documented exact Illustrator SVG 1.1 rejection causes: inherited text attrs on `<g>` (`[STEX]`), multi-value `font-family` stacks, bare `<use href>` without `xlink:href`, non-zero `viewBox` origins | Keep documented for a future opt-in Illustrator export pass; keep Limn's default crop exact (paths untouched) |
+| `ptdove-jiuzi/Picture2SVG` | Python / Windows | Interactive A/B overlay slider (original vs SVG), Photoshop-style layer panel, PSD export | Adopt the A/B overlay compare slider on the Trace page (rendering the SVG strictly through `<img>` per D10) + Copy SVG button |
+| `2600th/inkwell-svg` | Python / Svelte 5 | Local studio UX: drag-and-drop, clipboard paste, side-by-side & overlay compare, copy SVG, auto-retry warmer on loop/cap, 4 presets, tiled floor plans | Adopt drag-and-drop, clipboard paste (`Ctrl+V`/`Cmd+V`), Copy SVG, and overlay compare |
+| `hintcnuie/IMG2SVG-Toolkit` | Python / llama.cpp + HTML | Same GGUF + llama.cpp stack; drag/paste input, Light/Dark/Auto theme switcher, partial SVG tag closing for live/incomplete outputs | Wire Limn's existing CSS theme variables (`Settings → Appearance`), add drag/paste, and offer repaired `<name>.partial.svg` copies when a trace stops early |
+| `awychoi/vixel-studio` | Python / MLX | Session replay, cropped canvas preview, interactive layer inspector | Recorded for future Phase 3 studio enhancements |
+| `tyrchen/unlimited-svg-rs` | Rust / Metal 4 | Pure Rust core + SVG validation + embedded Web Studio | Confirms our `roxmltree`-based extraction & stats pipeline |
+| `DearBobby9/Unlimited-SVG-Text` | Python / MLX + Apple Vision | Short-label OCR verification and in-place `<text>` repair for misread diagram labels | Recorded as a strong future Phase 3 quality option (especially on diagrams/charts) |
+

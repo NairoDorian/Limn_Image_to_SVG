@@ -14,9 +14,16 @@ export const commands = {
 	pickFolder: (title: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_folder", { title }, options),
 	/** The image (or the first image of a folder) as the Trace page shows it. */
 	imageInfo: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ImageInfo>("image_info", { path }, options),
+	/** Save an image pasted from the clipboard into a temporary PNG and return its info for tracing. */
+	pasteImage: (bytes: number[], options?: InvokeOptions) => __TAURI_INVOKE<ImageInfo>("paste_image", { bytes }, options),
 	/** A written SVG as a data URL for an `<img>` (scripts never run in an image: D10). */
 	svgDataUrl: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("svg_data_url", { path }, options),
 	readText: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("read_text", { path }, options),
+	/**
+	 * Write an Adobe Illustrator-compatible copy (`<stem>.illustrator.svg`) beside `path`
+	 * (0,0 viewBox origin, `xlink:href` on `<use>`, single `font-family`, explicit `<text>` attrs).
+	 */
+	exportIllustratorSvg: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("export_illustrator_svg", { path }, options),
 	openPath: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_path", { path }, options),
 	revealPath: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("reveal_path", { path }, options),
 	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Config_Serialize>("settings_get", undefined, options),
@@ -187,6 +194,7 @@ export type Config_Deserialize = {
 	trace?: Trace_Deserialize,
 	engine?: Engine_Deserialize,
 	updates?: Updates_Deserialize,
+	ui?: Ui_Deserialize,
 };
 
 export type Config_Serialize = {
@@ -194,6 +202,7 @@ export type Config_Serialize = {
 	trace: Trace_Serialize,
 	engine: Engine_Serialize,
 	updates: Updates_Serialize,
+	ui: Ui_Serialize,
 };
 
 /**  A download finished, failed (`error`) or was stopped (`cancelled`; model files resume). */
@@ -425,6 +434,8 @@ export type Outcome = Outcome_Serialize | Outcome_Deserialize;
 export type Outcome_Deserialize = {
 	image: string,
 	svg_path?: string | null,
+	/**  repaired copy (`<stem>.partial.svg`) written when the trace stopped before `</svg>` */
+	partial_svg_path?: string | null,
 	raw_path?: string | null,
 	report_path: string,
 	/**  "end" | "cap" | "loop" | "cancel" */
@@ -443,6 +454,8 @@ export type Outcome_Deserialize = {
 export type Outcome_Serialize = {
 	image: string,
 	svg_path: string | null,
+	/**  repaired copy (`<stem>.partial.svg`) written when the trace stopped before `</svg>` */
+	partial_svg_path: string | null,
 	raw_path: string | null,
 	report_path: string,
 	/**  "end" | "cap" | "loop" | "cancel" */
@@ -624,6 +637,21 @@ export type Trace_Serialize = {
 	keep_canvas: boolean,
 	/**  always write `<name>.raw.txt`, not only when the SVG is incomplete */
 	keep_raw: boolean,
+};
+
+/**  Window appearance (`Settings → Appearance`). */
+export type Ui = Ui_Serialize | Ui_Deserialize;
+
+/**  Window appearance (`Settings → Appearance`). */
+export type Ui_Deserialize = {
+	/**  system | light | dark */
+	theme?: string,
+};
+
+/**  Window appearance (`Settings → Appearance`). */
+export type Ui_Serialize = {
+	/**  system | light | dark */
+	theme: string,
 };
 
 export type UpdateCheck = UpdateCheck_Serialize | UpdateCheck_Deserialize;

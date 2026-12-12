@@ -279,6 +279,23 @@ async fn image_info(path: String) -> Result<ImageInfo, String> {
     })
 }
 
+/// Save an image pasted from the clipboard into a temporary PNG and return its info for tracing.
+#[tauri::command]
+#[specta::specta]
+async fn paste_image(bytes: Vec<u8>) -> Result<ImageInfo, String> {
+    static PASTE_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    if bytes.is_empty() {
+        return Err("the clipboard image was empty".into());
+    }
+    let img = image::load_from_memory(&bytes).map_err(|e| format!("could not decode pasted image: {e}"))?;
+    let dir = std::env::temp_dir().join("limn-pasted");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let seq = PASTE_SEQ.fetch_add(1, Ordering::Relaxed);
+    let path = dir.join(format!("pasted-{}-{seq}.png", limn_core::util::stamp()));
+    img.save_with_format(&path, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    image_info(path.display().to_string()).await
+}
+
 /// A written SVG as a data URL for an `<img>` (scripts never run in an image: D10).
 #[tauri::command]
 #[specta::specta]
@@ -292,6 +309,21 @@ async fn svg_data_url(path: String) -> Result<String, String> {
 #[specta::specta]
 async fn read_text(path: String) -> Result<String, String> {
     std::fs::read_to_string(&path).map_err(|e| e.to_string())
+}
+
+/// Write an Adobe Illustrator-compatible copy (`<stem>.illustrator.svg`) beside `path`
+/// (0,0 viewBox origin, `xlink:href` on `<use>`, single `font-family`, explicit `<text>` attrs).
+#[tauri::command]
+#[specta::specta]
+async fn export_illustrator_svg(path: String) -> Result<String, String> {
+    let src = PathBuf::from(&path);
+    let raw = std::fs::read_to_string(&src).map_err(|e| e.to_string())?;
+    let fixed = limn_core::svg::for_illustrator(&raw).map_err(err)?;
+    let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
+    let stem = stem.strip_suffix(".partial").unwrap_or(&stem);
+    let dst = src.parent().unwrap_or_else(|| Path::new("")).join(format!("{stem}.illustrator.svg"));
+    std::fs::write(&dst, fixed).map_err(|e| e.to_string())?;
+    Ok(dst.display().to_string())
 }
 
 fn shell_open(target: &str, reveal: bool) -> Result<(), String> {
@@ -734,8 +766,10 @@ fn ipc_builder() -> tauri_specta::Builder<tauri::DynRuntime> {
             pick_image,
             pick_folder,
             image_info,
+            paste_image,
             svg_data_url,
             read_text,
+            export_illustrator_svg,
             open_path,
             reveal_path,
             settings_get,

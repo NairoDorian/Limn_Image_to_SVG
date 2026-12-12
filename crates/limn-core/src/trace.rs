@@ -32,6 +32,8 @@ pub struct Options {
 pub struct Outcome {
     pub image: String,
     pub svg_path: Option<String>,
+    /// repaired copy (`<stem>.partial.svg`) written when the trace stopped before `</svg>`
+    pub partial_svg_path: Option<String>,
     pub raw_path: Option<String>,
     pub report_path: String,
     /// "end" | "cap" | "loop" | "cancel"
@@ -61,6 +63,12 @@ pub fn output_paths(image: &Path, out_dir: Option<&Path>) -> (PathBuf, PathBuf, 
     let stem = image.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
     let dir = out_dir.map(PathBuf::from).unwrap_or_else(|| image.parent().map(PathBuf::from).unwrap_or_default());
     (dir.join(format!("{stem}.svg")), dir.join(format!("{stem}.raw.txt")), dir.join(format!("{stem}.limn.txt")))
+}
+
+pub fn partial_svg_path(image: &Path, out_dir: Option<&Path>) -> PathBuf {
+    let stem = image.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "image".into());
+    let dir = out_dir.map(PathBuf::from).unwrap_or_else(|| image.parent().map(PathBuf::from).unwrap_or_default());
+    dir.join(format!("{stem}.partial.svg"))
 }
 
 pub fn trace_image(
@@ -100,6 +108,7 @@ pub fn trace_image(
     let mut out = Outcome {
         image: file.clone(),
         svg_path: None,
+        partial_svg_path: None,
         raw_path: None,
         report_path: report_path.display().to_string(),
         stop: stop.clone(),
@@ -114,6 +123,7 @@ pub fn trace_image(
     };
     match crate::svg::extract(&completion.text) {
         Ok(svg) => {
+            let svg = crate::svg::sanitize_duplicate_ids(&svg);
             let svg = if opts.keep_canvas {
                 svg
             } else {
@@ -126,7 +136,28 @@ pub fn trace_image(
             std::fs::write(&svg_path, &svg).with_context(|| format!("writing {}", svg_path.display()))?;
             out.svg_path = Some(svg_path.display().to_string());
         }
-        Err(e) => out.error = Some(e.to_string()),
+        Err(e) => {
+            out.error = Some(e.to_string());
+            // offer a repaired partial copy when the trace stopped mid-drawing (cap / loop / cancel)
+            if let Ok(repaired) = crate::svg::repair_partial(&completion.text) {
+                let repaired = crate::svg::sanitize_duplicate_ids(&repaired);
+                let repaired = if opts.keep_canvas {
+                    repaired
+                } else {
+                    crate::svg::crop_to_image(&repaired, prepared.placed, prepared.source_size, crate::prepare::SIZE)
+                };
+                warnings.extend(crate::svg::safety(&repaired).into_iter().map(|w| format!("unsafe content: {w}")));
+                let (elements, _groups, texts) = crate::svg::stats(&repaired);
+                out.elements = elements;
+                out.texts = texts;
+                let partial = partial_svg_path(image, opts.out_dir.as_deref());
+                if std::fs::write(&partial, &repaired).is_ok() {
+                    let name = partial.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+                    warnings.push(format!("saved a repaired incomplete copy ({name}); the trace stopped before </svg>"));
+                    out.partial_svg_path = Some(partial.display().to_string());
+                }
+            }
+        }
     }
     match stop.as_str() {
         "cap" => warnings.push(format!("stopped at the {}-token cap before the SVG was finished", opts.max_new_tokens)),
@@ -149,7 +180,12 @@ fn report(o: &Outcome, p: &crate::prepare::Prepared, preset: &str) -> String {
     s.push_str(&format!("Image:   {} ({} x {}{})\n", o.image, p.source_size.0, p.source_size.1, if p.had_alpha { ", transparency flattened onto white" } else { "" }));
     match &o.svg_path {
         Some(svg) => s.push_str(&format!("SVG:     {svg} ({} elements, {} text labels)\n", o.elements, o.texts)),
-        None => s.push_str(&format!("SVG:     none ({})\n", o.error.as_deref().unwrap_or("unknown error"))),
+        None => {
+            s.push_str(&format!("SVG:     none ({})\n", o.error.as_deref().unwrap_or("unknown error")));
+            if let Some(partial) = &o.partial_svg_path {
+                s.push_str(&format!("Partial: {partial} ({} elements, {} text labels, repaired incomplete copy)\n", o.elements, o.texts));
+            }
+        }
     }
     s.push_str(&format!(
         "Trace:   {} tokens in {:.1} s (image read in {:.1} s), preset {preset}, ended: {}\n",

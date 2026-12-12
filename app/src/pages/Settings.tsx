@@ -390,6 +390,20 @@ export default function SettingsPage(): JSX.Element {
                 />
               </Setting>
             </Group>
+            <Group title="Appearance">
+              <Setting title="Theme" desc="Follow the operating system, or keep the window light or dark.">
+                <Seg
+                  label="Theme"
+                  value={c().ui?.theme ?? "system"}
+                  options={[
+                    { value: "system", label: "System" },
+                    { value: "light", label: "Light" },
+                    { value: "dark", label: "Dark" },
+                  ]}
+                  onChange={(v) => set((n) => (n.ui = { ...(n.ui ?? { theme: "system" }), theme: v }))}
+                />
+              </Setting>
+            </Group>
             <AppUpdates set={set} />
           </>
         )}

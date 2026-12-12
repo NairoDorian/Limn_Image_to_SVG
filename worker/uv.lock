@@ -23,8 +23,8 @@ dependencies = [
     { name = "psutil" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "torch", version = "2.16.0.dev20261130", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torch", version = "2.16.0.dev20261130+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "torch", version = "2.17.0.dev20261212", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
+    { name = "torch", version = "2.17.0.dev20261212+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/62/dd/14c28a3918ae4d3e40d87e2edcb8737731e52c57f28f0980bb780f50dad6/accelerate-1.16.0.tar.gz", hash = "sha256:43c446b9affb145220946a63fe32e14e968fcfca645d25b5f1f3fdbc375657ae", size = 424969, upload-time = "2026-11-16T21:00:38.494Z" }
 wheels = [
@@ -98,49 +98,98 @@ wheels = [
 name = "cuda-toolkit"
 version = "13.5.0"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e6/4a/7d75cd156b6651831473a60f5a4dfa96b5b6f1d04ccb47fcac1f8a08456e/cuda_toolkit-13.5.0-py2.py3-none-any.whl", hash = "sha256:d5b168b8284af2bad07f313b4d9fd5af0d1c7d6a26b7b019f735784ef718a737", size = 2706, upload-time = "2026-11-04T23:44:09.608Z" },
 ]
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cublas", version = "13.10.0.20", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cuda-nvrtc", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime" },
+    { name = "nvidia-cuda-runtime", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 cufft = [
-    { name = "nvidia-cufft" },
-    { name = "nvidia-nvjitlink" },
-]
-cufile = [
-    { name = "nvidia-cufile", marker = "sys_platform != 'win32'" },
+    { name = "nvidia-cufft", version = "12.5.0.14", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti" },
+    { name = "nvidia-cuda-cupti", version = "13.5.25", source = { registry = "https://pypi.org/simple" } },
 ]
 curand = [
     { name = "nvidia-curand" },
 ]
 cusolver = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cusolver" },
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cublas", version = "13.10.0.20", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusolver", version = "12.4.1.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusparse", version = "12.9.4.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 cusparse = [
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cusparse", version = "12.9.4.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 nvjitlink = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cuda-nvrtc", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 nvtx = [
-    { name = "nvidia-nvtx" },
+    { name = "nvidia-nvtx", version = "13.5.25", source = { registry = "https://pypi.org/simple" } },
+]
+
+[[package]]
+name = "cuda-toolkit"
+version = "13.5.1"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/12/e1c6e44d4596bd1dfe69ccc01ed56483284905eaaec15042339baf22efcb/cuda_toolkit-13.5.1-py2.py3-none-any.whl", hash = "sha256:ad19d0fd9b346634f01495cc0094881f8a8325b816e9d3d2ff13b7c2a7947d47", size = 2707, upload-time = "2026-12-07T17:22:42.793Z" },
+]
+
+[package.optional-dependencies]
+cublas = [
+    { name = "nvidia-cublas", version = "13.11.0.59", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cuda-nvrtc", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+cudart = [
+    { name = "nvidia-cuda-runtime", version = "13.5.76", source = { registry = "https://pypi.org/simple" } },
+]
+cufft = [
+    { name = "nvidia-cufft", version = "12.5.0.65", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+cufile = [
+    { name = "nvidia-cufile" },
+]
+cupti = [
+    { name = "nvidia-cuda-cupti", version = "13.5.76", source = { registry = "https://pypi.org/simple" } },
+]
+cusolver = [
+    { name = "nvidia-cublas", version = "13.11.0.59", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusolver", version = "12.4.2.4", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusparse", version = "12.9.8.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+cusparse = [
+    { name = "nvidia-cusparse", version = "12.9.8.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+nvjitlink = [
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+nvrtc = [
+    { name = "nvidia-cuda-nvrtc", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+nvtx = [
+    { name = "nvidia-nvtx", version = "13.5.76", source = { registry = "https://pypi.org/simple" } },
 ]
 
 [[package]]
@@ -151,7 +200,7 @@ dependencies = [
     { name = "cuda-bindings" },
     { name = "cuda-pathfinder" },
     { name = "numpy" },
-    { name = "nvidia-cuda-cupti" },
+    { name = "nvidia-cuda-cupti", version = "13.5.76", source = { registry = "https://pypi.org/simple" } },
     { name = "pyelftools" },
 ]
 wheels = [
@@ -246,6 +295,55 @@ wheels = [
 ]
 
 [[package]]
+name = "limn-worker"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "accelerate" },
+    { name = "addict" },
+    { name = "cuda-pathfinder", marker = "sys_platform == 'win32'" },
+    { name = "cuda-toolkit", version = "13.5.0", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'win32'" },
+    { name = "easydict" },
+    { name = "einops" },
+    { name = "huggingface-hub" },
+    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'win32'" },
+    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'win32'" },
+    { name = "pillow" },
+    { name = "requests" },
+    { name = "safetensors" },
+    { name = "tokenizers" },
+    { name = "torch", version = "2.17.0.dev20261212", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
+    { name = "torch", version = "2.17.0.dev20261212+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "torchvision", version = "0.30.0.dev20261212", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
+    { name = "torchvision", version = "0.30.0.dev20261212+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "transformers" },
+    { name = "triton", marker = "sys_platform == 'linux'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "accelerate", specifier = "==1.16.0" },
+    { name = "addict", specifier = "==2.4.0" },
+    { name = "cuda-pathfinder", marker = "sys_platform == 'win32'", specifier = ">=1.8.5" },
+    { name = "cuda-toolkit", extras = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'win32'", specifier = "==13.5.0" },
+    { name = "easydict", specifier = "==1.14" },
+    { name = "einops", specifier = "==0.8.2" },
+    { name = "huggingface-hub", specifier = "==0.36.0" },
+    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'win32'", specifier = "==9.28.1.4" },
+    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'win32'", specifier = "==0.8.1.post1" },
+    { name = "pillow", specifier = "==13.0.0" },
+    { name = "requests", specifier = "==2.34.2" },
+    { name = "safetensors", specifier = "==0.8.0" },
+    { name = "tokenizers", specifier = "==0.20.3" },
+    { name = "torch", marker = "sys_platform != 'darwin'", specifier = ">=2.16.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
+    { name = "torch", marker = "sys_platform == 'darwin'", specifier = ">=2.16.0.dev0", index = "https://download.pytorch.org/whl/nightly/cpu" },
+    { name = "torchvision", marker = "sys_platform != 'darwin'", specifier = ">=0.30.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
+    { name = "torchvision", marker = "sys_platform == 'darwin'", specifier = ">=0.30.0.dev0", index = "https://download.pytorch.org/whl/nightly/cpu" },
+    { name = "transformers", specifier = "==4.46.3" },
+    { name = "triton", marker = "sys_platform == 'linux'", specifier = ">=3.9.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
+]
+
+[[package]]
 name = "markupsafe"
 version = "3.0.4"
 source = { registry = "https://pypi.org/simple" }
@@ -292,12 +390,28 @@ wheels = [
 name = "nvidia-cublas"
 version = "13.10.0.20"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 dependencies = [
-    { name = "nvidia-cuda-nvrtc" },
+    { name = "nvidia-cuda-nvrtc", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b4/12/16628161ed8c109c8c73b38167df50cbc630a8a6e6548e2534d461526c3c/nvidia_cublas-13.10.0.20-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:dcc6d63884c53d07e267ce7e6feac17b2538cebaafec5db865736c3e28e4dc84", size = 444289903, upload-time = "2026-11-04T23:27:26.095Z" },
     { url = "https://files.pythonhosted.org/packages/12/39/e1b1b4adb8b171894d9a89035df0596d448cf73dc403802d24dbe30cc0be/nvidia_cublas-13.10.0.20-py3-none-win_amd64.whl", hash = "sha256:c310b749eea855b88fafb906de08d6819b87216c6711640771764fea5dcd8546", size = 427284863, upload-time = "2026-11-04T23:36:18.775Z" },
+]
+
+[[package]]
+name = "nvidia-cublas"
+version = "13.11.0.59"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "nvidia-cuda-nvrtc", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/04/00/2e4c5fea10635a4c722f5d6e6b854ab6846ece521c0f78c6fe873a84e937/nvidia_cublas-13.11.0.59-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl", hash = "sha256:f174229685d908a1c98313d1ac6c9acb7e5072d6c8c3830c237deb8ea3789ad8", size = 401110711, upload-time = "2026-12-07T17:07:51.173Z" },
 ]
 
 [[package]]
@@ -312,27 +426,66 @@ wheels = [
 name = "nvidia-cuda-cupti"
 version = "13.5.25"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/37/0b/a5a498188dc541d00782394e28be7cbac5065f8334f44c9f7d5f64952456/nvidia_cuda_cupti-13.5.25-py3-none-manylinux_2_25_x86_64.whl", hash = "sha256:9dcca41c12a734192b14e7128ae116bc9ce1b9da686e2ebf48ae7a4415f76650", size = 12592974, upload-time = "2026-11-04T23:22:45.009Z" },
     { url = "https://files.pythonhosted.org/packages/19/27/b98e092e7ef8d3596e897809236319ad662a3323c5edff8f65e442821cc2/nvidia_cuda_cupti-13.5.25-py3-none-win_amd64.whl", hash = "sha256:b5cd862d221ac1f65dbcc37e98ef231f9dfe2a68ecf7a0484dbd2c009dc16f97", size = 8583293, upload-time = "2026-11-04T23:34:48.153Z" },
+]
+
+[[package]]
+name = "nvidia-cuda-cupti"
+version = "13.5.76"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/23/ee/1d81fb772953326fc24bb6be86998b75eaafa295e070bf993ee43cbf138a/nvidia_cuda_cupti-13.5.76-py3-none-manylinux_2_26_x86_64.whl", hash = "sha256:443617781b1f25474f1d7f0c48898cddc13a357f7b64f4ee7e003f2d2d8c97ec", size = 12882078, upload-time = "2026-12-07T17:04:00.597Z" },
 ]
 
 [[package]]
 name = "nvidia-cuda-nvrtc"
 version = "13.5.37"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a9/54/db4e7f650746265f61c05cf1f8f556dd8c6739b58c823fbc9a7d6fda3247/nvidia_cuda_nvrtc-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:86b4d68058807988b7d9af5b44917a0601e9c337f35ccd657bfb3c759ff8d8bc", size = 58185930, upload-time = "2026-11-04T23:23:57.537Z" },
     { url = "https://files.pythonhosted.org/packages/9f/6c/241c5155199a6de55bad8862213ed64b487dc9526aae817e4af31afea1a4/nvidia_cuda_nvrtc-13.5.37-py3-none-win_amd64.whl", hash = "sha256:e8e6c10b251385707ae3abd7b4ee118de6736fd7678d0f0f4eab4d759f679c21", size = 49248991, upload-time = "2026-11-04T23:35:13.589Z" },
+]
+
+[[package]]
+name = "nvidia-cuda-nvrtc"
+version = "13.5.79"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8e/1d/dcba3aded6bd4a14f9dea04e701681969a2fdfe59e8e5eeb3c5559dcc294/nvidia_cuda_nvrtc-13.5.79-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:6aa9dc4ff34175ec50027965859672e10adeab03aecf8b1cf67ca37b2764b313", size = 58985366, upload-time = "2026-12-07T17:05:20.335Z" },
 ]
 
 [[package]]
 name = "nvidia-cuda-runtime"
 version = "13.5.37"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0b/7c/14b8f5518f8951e9dca57ea80f44f8ea8bcc8671812e6cc38009f3205e57/nvidia_cuda_runtime-13.5.37-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:df2b79a8852f10d1fef8c848489c49eebb5754051bf870202a862831412b179d", size = 2504024, upload-time = "2026-11-04T23:22:14.265Z" },
     { url = "https://files.pythonhosted.org/packages/35/99/e07dd9565d2e0317c1a62ff39ae9fc0542c048f74bcfc777c8be97710347/nvidia_cuda_runtime-13.5.37-py3-none-win_amd64.whl", hash = "sha256:f225d3fa5ea6bfbb58fc4979ef72375cbe661d9107f0d8a4ff22cc151525e4a9", size = 2780254, upload-time = "2026-11-04T23:34:42.881Z" },
+]
+
+[[package]]
+name = "nvidia-cuda-runtime"
+version = "13.5.76"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/88/50/3e587a53bc63b696945a9d40b61c30d4bf96d811883fd84f0b745a3981ce/nvidia_cuda_runtime-13.5.76-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:9b23c3a1cfd00e47ab730c5f74c5ae75521feb803bf4e65b7870e8b6bbff5f13", size = 2510506, upload-time = "2026-12-07T17:03:27.451Z" },
 ]
 
 [[package]]
@@ -340,7 +493,8 @@ name = "nvidia-cudnn-cu13"
 version = "9.28.1.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas" },
+    { name = "nvidia-cublas", version = "13.10.0.20", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'win32'" },
+    { name = "nvidia-cublas", version = "13.11.0.59", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'win32'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ef/6f/94535c450d44a68ef0b43d7a5e54c0e5ecda2ca3db7daec5d54c8d94e0d8/nvidia_cudnn_cu13-9.28.1.4-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:a54f205b1db1f2895d99f398754db1369816f0569dd459731f925635cf7b65ec", size = 516817937, upload-time = "2026-11-06T21:52:16.695Z" },
@@ -351,20 +505,36 @@ wheels = [
 name = "nvidia-cufft"
 version = "12.5.0.14"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c6/8f/f909edaadf9a7acf1b92f805a384b6984193bd595b45005f8e320d4170cf/nvidia_cufft-12.5.0.14-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b8be26837a5abad2b5b74f3e92dd29f622a42934b355be0961a48712cbba23ad", size = 165072555, upload-time = "2026-11-04T23:28:25.686Z" },
     { url = "https://files.pythonhosted.org/packages/94/79/8f2a7125f560b86571c0be3dbf10e33041187bc4a8cf66107541fe8e5cce/nvidia_cufft-12.5.0.14-py3-none-win_amd64.whl", hash = "sha256:78e7585159ecf37d73af1ce43a5dea7fd3360e1af71cde08f070c07966a336bc", size = 164476208, upload-time = "2026-11-04T23:36:37.446Z" },
 ]
 
 [[package]]
+name = "nvidia-cufft"
+version = "12.5.0.65"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ed/fc/8a5998eb1f67f170f761589ae9b353edc0ae4ebb7ff5270d8a25db4c23f5/nvidia_cufft-12.5.0.65-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f56d38bf5c3bd3cb31328384f4070700fd145cce6e62efc3e39f587855cae4bc", size = 166236846, upload-time = "2026-12-07T17:08:34.214Z" },
+]
+
+[[package]]
 name = "nvidia-cufile"
-version = "1.20.0.107"
+version = "1.20.1.14"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/62/4faa8b37960f90d8dc21375dd743a87c502b7d9846feca9883e86f7c15a1/nvidia_cufile-1.20.0.107-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:d134f10ce336c411664d79e3538e4797b38a41d3388edad1ec4a1a8c64c8c03a", size = 1539097, upload-time = "2026-11-04T23:28:39.613Z" },
+    { url = "https://files.pythonhosted.org/packages/83/7a/21799622a05791ad69f928b0b527469db6fd2bc47544d9de6d8223f68d49/nvidia_cufile-1.20.1.14-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:49fc3edf724abedc15feca8805dbadc0b563144a4f6985ae5e28b8e0bb42440b", size = 1539658, upload-time = "2026-12-07T17:08:58.906Z" },
 ]
 
 [[package]]
@@ -379,26 +549,60 @@ wheels = [
 name = "nvidia-cusolver"
 version = "12.4.1.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 dependencies = [
-    { name = "nvidia-cublas" },
-    { name = "nvidia-cusparse" },
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-cublas", version = "13.10.0.20", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusparse", version = "12.9.4.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/78/4f/c5c926dbe0100e485c3ef86022ba3f6799fc57df6f9a73aaadeb7ab368fe/nvidia_cusolver-12.4.1.2-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:b3b8e02fd2f2df869369af075dc3a179d43f6f7b85e94632a7dce556697be044", size = 260003940, upload-time = "2026-11-04T23:30:56.62Z" },
     { url = "https://files.pythonhosted.org/packages/cb/ca/bdf3af194210aad2b34db2b31033698be8b443dab38f566893149142d3d0/nvidia_cusolver-12.4.1.2-py3-none-win_amd64.whl", hash = "sha256:6b7be7d7dd60ba0e91cae19357a1d8c57dae321c0df99d92792ec025d791cc88", size = 274964624, upload-time = "2026-11-04T23:37:14.787Z" },
+]
+
+[[package]]
+name = "nvidia-cusolver"
+version = "12.4.2.4"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "nvidia-cublas", version = "13.11.0.59", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-cusparse", version = "12.9.8.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/98/19/12a917735ae1db05dfbaaf0f550114db1d08bb667c983f490f23559ef4bb/nvidia_cusolver-12.4.2.4-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:5b075a1aa41e30440dda18ff16aa7064f75189a91128dba7ce8aeba5f95e8dbf", size = 255833394, upload-time = "2026-12-07T17:10:12.257Z" },
 ]
 
 [[package]]
 name = "nvidia-cusparse"
 version = "12.9.4.2"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 dependencies = [
-    { name = "nvidia-nvjitlink" },
+    { name = "nvidia-nvjitlink", version = "13.5.37", source = { registry = "https://pypi.org/simple" } },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/30/7a/9928f812629a0e871871f2692cf5618857c51bf7093c7ecf2f78d17f9255/nvidia_cusparse-12.9.4.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:072667e58c851a318738f5527a12eb225cbf058803f2ea451c722d8cf8edddec", size = 230422857, upload-time = "2026-11-04T23:31:36.722Z" },
     { url = "https://files.pythonhosted.org/packages/71/9a/54114b62952d16a67e43a696916014e1e19ed6f495b0c1755d5baa967c7f/nvidia_cusparse-12.9.4.2-py3-none-win_amd64.whl", hash = "sha256:2defba1fbe76140c9eedc9fe82d58f11a0e2b7fd2c12dc5fb1267cc076689669", size = 228382183, upload-time = "2026-11-04T23:37:44.311Z" },
+]
+
+[[package]]
+name = "nvidia-cusparse"
+version = "12.9.8.2"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "nvidia-nvjitlink", version = "13.5.79", source = { registry = "https://pypi.org/simple" } },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/57/18/7d13cd69f18379f3122be53f2cb34174c6c5a2399d313da7b1603f2dcce3/nvidia_cusparse-12.9.8.2-py3-none-manylinux_2_24_x86_64.whl", hash = "sha256:8317dda0eb5c069c6b1617a7e26ef65f6fff84e92a8303a022827f3dc383dd82", size = 117668427, upload-time = "2026-12-07T17:10:47.697Z" },
 ]
 
 [[package]]
@@ -422,9 +626,22 @@ wheels = [
 name = "nvidia-nvjitlink"
 version = "13.5.37"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cc/1f/2321702b8d60b4b4dd18b957f61612dbac9cb1c07e940cf6582106b7c8b8/nvidia_nvjitlink-13.5.37-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:280d7cb9649704145f074b8dbde500de04ce02d0872e066e20a83c17bcaa93eb", size = 46642491, upload-time = "2026-11-04T23:33:31.696Z" },
     { url = "https://files.pythonhosted.org/packages/a7/53/c43398492e8374880d5e01c23c4dac33ba0c3bd03515d6ecc574254c0967/nvidia_nvjitlink-13.5.37-py3-none-win_amd64.whl", hash = "sha256:4465d4e8f2212118220b580c82523c5654f93a62906bd51d29d79bdfc12376c1", size = 41467665, upload-time = "2026-11-04T23:38:44.689Z" },
+]
+
+[[package]]
+name = "nvidia-nvjitlink"
+version = "13.5.79"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b6/09/fe593f429d7ebd80c48f62c2f15b8d73020dff8323e7894aa6daec09653a/nvidia_nvjitlink-13.5.79-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl", hash = "sha256:a5921ccc7a3b110952e60bfac6b4886d296f526d51c07beeef7e51113651dcf0", size = 47296552, upload-time = "2026-12-07T17:12:23.274Z" },
 ]
 
 [[package]]
@@ -442,9 +659,22 @@ wheels = [
 name = "nvidia-nvtx"
 version = "13.5.25"
 source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'AMD64' and sys_platform == 'win32'",
+]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/49/86/24c880ee76cd5e1c7737448adb660cd73a9736a3febbcb6c4b368cf9d62c/nvidia_nvtx-13.5.25-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f72f21bd338c531afb3f802d03c569e9f7c324739ac332c672a431734d0b5c41", size = 197080, upload-time = "2026-11-04T23:24:10.218Z" },
     { url = "https://files.pythonhosted.org/packages/c7/c5/5329f1b2ec5d46aae386b46a21bf17a41cd104ddfba1152df7ef99450107/nvidia_nvtx-13.5.25-py3-none-win_amd64.whl", hash = "sha256:46136235924a6da80a39e12ee315eea2ae37898c097c760b654472f007470970", size = 185990, upload-time = "2026-11-04T23:35:19.586Z" },
+]
+
+[[package]]
+name = "nvidia-nvtx"
+version = "13.5.76"
+source = { registry = "https://pypi.org/simple" }
+resolution-markers = [
+    "platform_machine == 'x86_64' and sys_platform == 'linux'",
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b4/11/6bc3d4e85b7891c4e1db05f78ff959a9a82bb18a198a0038cab6c78faa8d/nvidia_nvtx-13.5.76-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:35efdd64af573eb64254b32743aa4e5c6c948f7e8ec7b9f644e388db3d787da5", size = 213164, upload-time = "2026-12-07T17:05:33.302Z" },
 ]
 
 [[package]]
@@ -554,55 +784,6 @@ wheels = [
 ]
 
 [[package]]
-name = "limn-worker"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "accelerate" },
-    { name = "addict" },
-    { name = "cuda-pathfinder", marker = "sys_platform == 'win32'" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'win32'" },
-    { name = "easydict" },
-    { name = "einops" },
-    { name = "huggingface-hub" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'win32'" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'win32'" },
-    { name = "pillow" },
-    { name = "requests" },
-    { name = "safetensors" },
-    { name = "tokenizers" },
-    { name = "torch", version = "2.16.0.dev20261130", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torch", version = "2.16.0.dev20261130+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-    { name = "torchvision", version = "0.30.0.dev20261130", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torchvision", version = "0.30.0.dev20261130+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }, marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
-    { name = "transformers" },
-    { name = "triton", marker = "sys_platform == 'linux'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "accelerate", specifier = "==1.16.0" },
-    { name = "addict", specifier = "==2.4.0" },
-    { name = "cuda-pathfinder", marker = "sys_platform == 'win32'", specifier = ">=1.8.5" },
-    { name = "cuda-toolkit", extras = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'win32'", specifier = "==13.5.0" },
-    { name = "easydict", specifier = "==1.14" },
-    { name = "einops", specifier = "==0.8.2" },
-    { name = "huggingface-hub", specifier = "==0.36.0" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform == 'win32'", specifier = "==9.28.1.4" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform == 'win32'", specifier = "==0.8.1.post1" },
-    { name = "pillow", specifier = "==13.0.0" },
-    { name = "requests", specifier = "==2.34.2" },
-    { name = "safetensors", specifier = "==0.8.0" },
-    { name = "tokenizers", specifier = "==0.20.3" },
-    { name = "torch", marker = "sys_platform != 'darwin'", specifier = ">=2.16.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
-    { name = "torch", marker = "sys_platform == 'darwin'", specifier = ">=2.16.0.dev0", index = "https://download.pytorch.org/whl/nightly/cpu" },
-    { name = "torchvision", marker = "sys_platform != 'darwin'", specifier = ">=0.30.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
-    { name = "torchvision", marker = "sys_platform == 'darwin'", specifier = ">=0.30.0.dev0", index = "https://download.pytorch.org/whl/nightly/cpu" },
-    { name = "transformers", specifier = "==4.46.3" },
-    { name = "triton", marker = "sys_platform == 'linux'", specifier = ">=3.9.0.dev0", index = "https://download.pytorch.org/whl/nightly/cu135" },
-]
-
-[[package]]
 name = "sympy"
 version = "1.14.0"
 source = { registry = "https://pypi.org/simple" }
@@ -631,7 +812,7 @@ wheels = [
 
 [[package]]
 name = "torch"
-version = "2.16.0.dev20261130"
+version = "2.17.0.dev20261212"
 source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }
 resolution-markers = [
     "platform_machine == 'arm64' and sys_platform == 'darwin'",
@@ -646,12 +827,12 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/nightly/cpu/torch-2.16.0.dev20261130-cp312-cp312-macosx_14_0_arm64.whl", upload-time = "2026-11-30T10:18:01Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cpu/torch-2.17.0.dev20261212-cp312-cp312-macosx_14_0_arm64.whl", upload-time = "2026-12-12T10:24:50Z" },
 ]
 
 [[package]]
 name = "torch"
-version = "2.16.0.dev20261130+cu135"
+version = "2.17.0.dev20261212+cu135"
 source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }
 resolution-markers = [
     "platform_machine == 'AMD64' and sys_platform == 'win32'",
@@ -659,14 +840,16 @@ resolution-markers = [
 ]
 dependencies = [
     { name = "cuda-bindings", marker = "sys_platform != 'win32'" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform != 'win32'" },
+    { name = "cuda-pathfinder", marker = "sys_platform == 'win32'" },
+    { name = "cuda-toolkit", version = "13.5.0", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cupti", "curand", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform == 'win32'" },
+    { name = "cuda-toolkit", version = "13.5.1", source = { registry = "https://pypi.org/simple" }, extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "cusolver", "cusparse", "nvjitlink", "nvrtc", "nvtx"], marker = "sys_platform != 'win32'" },
     { name = "cupti-python", marker = "sys_platform != 'win32'" },
     { name = "filelock" },
     { name = "fsspec" },
     { name = "jinja2" },
     { name = "networkx" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform != 'win32'" },
-    { name = "nvidia-cusparselt-cu13", marker = "sys_platform != 'win32'" },
+    { name = "nvidia-cudnn-cu13" },
+    { name = "nvidia-cusparselt-cu13" },
     { name = "nvidia-nccl-cu13", marker = "sys_platform != 'win32'" },
     { name = "nvidia-nvshmem-cu13", marker = "sys_platform != 'win32'" },
     { name = "setuptools" },
@@ -675,13 +858,13 @@ dependencies = [
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torch-2.16.0.dev20261130%2Bcu135-cp312-cp312-manylinux_2_28_x86_64.whl", upload-time = "2026-11-30T10:46:54Z" },
-    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torch-2.16.0.dev20261130%2Bcu135-cp312-cp312-win_amd64.whl", upload-time = "2026-11-30T13:50:37Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torch-2.17.0.dev20261212%2Bcu135-cp312-cp312-manylinux_2_28_x86_64.whl", upload-time = "2026-12-12T10:57:45Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torch-2.17.0.dev20261212%2Bcu135-cp312-cp312-win_amd64.whl", upload-time = "2026-12-12T14:43:58Z" },
 ]
 
 [[package]]
 name = "torchvision"
-version = "0.30.0.dev20261130"
+version = "0.30.0.dev20261212"
 source = { registry = "https://download.pytorch.org/whl/nightly/cpu" }
 resolution-markers = [
     "platform_machine == 'arm64' and sys_platform == 'darwin'",
@@ -689,15 +872,15 @@ resolution-markers = [
 dependencies = [
     { name = "numpy" },
     { name = "pillow" },
-    { name = "torch", version = "2.16.0.dev20261130", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" } },
+    { name = "torch", version = "2.17.0.dev20261212", source = { registry = "https://download.pytorch.org/whl/nightly/cpu" } },
 ]
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/nightly/cpu/torchvision-0.30.0.dev20261130-py3-none-macosx_14_0_arm64.whl", upload-time = "2026-11-30T11:39:34Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cpu/torchvision-0.30.0.dev20261212-py3-none-macosx_14_0_arm64.whl", upload-time = "2026-12-12T11:40:29Z" },
 ]
 
 [[package]]
 name = "torchvision"
-version = "0.30.0.dev20261130+cu135"
+version = "0.30.0.dev20261212+cu135"
 source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }
 resolution-markers = [
     "platform_machine == 'AMD64' and sys_platform == 'win32'",
@@ -706,11 +889,11 @@ resolution-markers = [
 dependencies = [
     { name = "numpy" },
     { name = "pillow" },
-    { name = "torch", version = "2.16.0.dev20261130+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" } },
+    { name = "torch", version = "2.17.0.dev20261212+cu135", source = { registry = "https://download.pytorch.org/whl/nightly/cu135" } },
 ]
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torchvision-0.30.0.dev20261130%2Bcu135-py3-none-manylinux_2_28_x86_64.whl", upload-time = "2026-11-30T11:51:23Z" },
-    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torchvision-0.30.0.dev20261130%2Bcu135-py3-none-win_amd64.whl", upload-time = "2026-11-30T12:06:34Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torchvision-0.30.0.dev20261212%2Bcu135-py3-none-manylinux_2_28_x86_64.whl", upload-time = "2026-12-12T11:49:55Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/cu135/torchvision-0.30.0.dev20261212%2Bcu135-py3-none-win_amd64.whl", upload-time = "2026-12-12T12:09:23Z" },
 ]
 
 [[package]]
@@ -751,7 +934,7 @@ name = "triton"
 version = "3.9.0+gitb7ddcf86"
 source = { registry = "https://download.pytorch.org/whl/nightly/cu135" }
 wheels = [
-    { url = "https://download-r2.pytorch.org/whl/nightly/triton-3.9.0%2Bgitb7ddcf86-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", upload-time = "2026-11-27T07:06:09Z" },
+    { url = "https://download-r2.pytorch.org/whl/nightly/triton-3.9.0%2Bgitb7ddcf86-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", upload-time = "2026-12-04T17:42:06Z" },
 ]
 
 [[package]]

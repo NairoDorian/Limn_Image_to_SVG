@@ -121,7 +121,7 @@ jobs:
           (cd dist-artifacts && for f in *-setup.exe *_win-x64.zip; do sha256sum "$f" > "$f.sha256"; done)
           ls -la dist-artifacts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows
           path: dist-artifacts/*
@@ -174,7 +174,7 @@ jobs:
           (cd dist-artifacts && for f in *.deb *.AppImage; do sha256sum "$f" > "$f.sha256"; done)
           ls -la dist-artifacts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-linux
           path: dist-artifacts/*
@@ -210,7 +210,7 @@ jobs:
           (cd dist-artifacts && for f in *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done)
           ls -la dist-artifacts
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-macos
           path: dist-artifacts/*
@@ -228,7 +228,7 @@ jobs:
         with:
           ref: ${{ inputs.add_macos_to }}
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist-artifacts
           merge-multiple: true

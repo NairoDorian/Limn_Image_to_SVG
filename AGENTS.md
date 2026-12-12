@@ -107,6 +107,13 @@ except `bun` commands, which are never proxied. Treat condensed output as comple
 
 ## Releases (Sift)
 
+- **Regular dependency & engine updates** (run before every Limn release): `bun scripts/update-deps.ts`
+  (or `bun run update` in `app/`). It updates `Cargo.lock`, `app/bun.lock`, `worker/uv.lock`
+  (latest PyTorch nightly on CUDA 13.5; copy any changed Windows wheel CUDA metadata into
+  `worker/pyproject.toml`), and rebases our `llama.cpp` fork (`references/llama.cpp`,
+  `references/llama.cpp-svg`, `references/llama.cpp-limn-engine`) onto latest `ggml-org/llama.cpp`
+  `master`. Pass `--push-engine` to push `fork/master`, `fork/unlimited-svg-2048-view`, and
+  `fork/limn-engine` so GitHub Actions publishes a fresh `limn-engine-<commit>` build.
 - **Limn**: bump the version in `Cargo.toml`, `app/src-tauri/tauri.conf.json` and
   `app/package.json`, add its `## <version>` section to `CHANGELOG.md`, then Actions > Release >
   Run workflow (`publish` ticked). `X.Y.Z-dev.N` goes to the Dev builds lane, `X.Y.Z` to Releases.

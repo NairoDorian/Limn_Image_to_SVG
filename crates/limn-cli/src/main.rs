@@ -72,6 +72,8 @@ enum Cmd {
         #[command(subcommand)]
         action: UpdateCmd,
     },
+    /// Check GPU, memory plan, engine, models, and settings in one command
+    Doctor,
     /// Development tools
     Dev {
         #[command(subcommand)]
@@ -146,6 +148,8 @@ struct ApplyArgs {
 enum DevCmd {
     /// Write the exact 2048x2048 picture the model sees (Baidu's recipe) as a PNG
     Prepare { image: PathBuf, out: PathBuf },
+    /// Convert an SVG for Adobe Illustrator (0,0 viewBox origin, xlink:href, explicit text attrs)
+    Illustrator { input: PathBuf, out: PathBuf },
 }
 
 #[derive(Subcommand)]
@@ -230,11 +234,22 @@ fn run() -> Result<i32> {
     let mut cfg = Config::load()?;
     match cli.command {
         Cmd::Update { .. } => unreachable!("handled above"),
-        Cmd::Dev { action: DevCmd::Prepare { image, out } } => {
-            let p = limn_core::prepare::prepare(&image)?;
-            p.image.save(&out)?;
-            println!("{} -> {} (placed {:?}, source {:?})", image.display(), out.display(), p.placed, p.source_size);
+        Cmd::Doctor => {
+            doctor(&cfg);
         }
+        Cmd::Dev { action } => match action {
+            DevCmd::Prepare { image, out } => {
+                let p = limn_core::prepare::prepare(&image)?;
+                p.image.save(&out)?;
+                println!("{} -> {} (placed {:?}, source {:?})", image.display(), out.display(), p.placed, p.source_size);
+            }
+            DevCmd::Illustrator { input, out } => {
+                let raw = std::fs::read_to_string(&input)?;
+                let fixed = limn_core::svg::for_illustrator(&raw)?;
+                std::fs::write(&out, fixed)?;
+                println!("{} -> {}", input.display(), out.display());
+            }
+        },
         Cmd::Config { action } => match action {
             ConfigCmd::Path => println!("{}", paths::settings_file().display()),
             ConfigCmd::Show => print!("{}", toml_string(&cfg)?),
@@ -364,7 +379,60 @@ fn run() -> Result<i32> {
 }
 
 fn toml_string(cfg: &Config) -> Result<String> {
-    Ok(limn_core::config::to_toml(cfg)?)
+    limn_core::config::to_toml(cfg)
+}
+
+fn doctor(cfg: &Config) {
+    println!("Limn {} ({} · {})", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH);
+    println!("settings: {}", paths::settings_file().display());
+    match engine::driver_cuda() {
+        Some((maj, min)) => {
+            let cc = engine::compute_capability().map(|(a, b)| format!(", compute {a}.{b}")).unwrap_or_default();
+            println!("gpu:      NVIDIA (driver CUDA {maj}.{min}{cc})");
+        }
+        None if cfg!(target_os = "macos") => println!("gpu:      Apple Silicon (Metal)"),
+        None => println!("gpu:      no NVIDIA driver detected"),
+    }
+    let free = plan::free_vram_gib();
+    match free {
+        Some(g) => println!("gpu mem:  {g:.2} GiB available"),
+        None => println!("gpu mem:  unavailable"),
+    }
+    let avail = paths::models_dir().map(|d| models::available_quants(&d)).unwrap_or_default();
+    let p = plan::plan_with_cap(free, &cfg.trace.quant, &cfg.engine.kv, &avail, cfg.trace.max_new_tokens, cfg.trace.auto_token_cap);
+    println!(
+        "plan:     {} decoder, {} KV, {} ctx, up to {} tokens (cap mode: {})",
+        p.quant,
+        p.kv,
+        p.ctx,
+        p.max_new_tokens,
+        if cfg.trace.auto_token_cap { "auto" } else { "manual" }
+    );
+    if let Some(note) = &p.note {
+        println!("note:     {note}");
+    }
+    match paths::engine_dir() {
+        Ok(dir) => match engine::current(&dir) {
+            Ok(b) => {
+                let ver = engine::version(&b).unwrap_or_else(|| "does not start".into());
+                println!("engine:   {} ({ver})", b.display());
+            }
+            Err(e) => println!("engine:   {e}"),
+        },
+        Err(e) => println!("engine:   {e}"),
+    }
+    match paths::models_dir() {
+        Ok(dir) => match models::status(&dir) {
+            Ok(files) => {
+                println!("models:   {}", dir.display());
+                for f in files {
+                    println!("          {:<8} {}", f.state, f.file.name);
+                }
+            }
+            Err(e) => println!("models:   {e}"),
+        },
+        Err(e) => println!("models:   {e}"),
+    }
 }
 
 /// `limn update ...`: Limn itself (Sift's `sift update`). Exit code 10 from `check`: an update.
@@ -538,7 +606,7 @@ fn trace_cmd(cfg: &Config, input: &Path, mut opts: trace::Options, quant: String
                 Event::FileStart { file, index, total } => eprintln!("[{}/{}] {file}", index + 1, total),
                 Event::FileDone { outcome: o } => eprintln!(
                     "  -> {} ({} tokens, {:.1} s, ended: {}{})",
-                    o.svg_path.as_deref().unwrap_or("no SVG"),
+                    o.svg_path.as_deref().or(o.partial_svg_path.as_deref()).unwrap_or("no SVG"),
                     o.tokens,
                     o.seconds,
                     o.stop,

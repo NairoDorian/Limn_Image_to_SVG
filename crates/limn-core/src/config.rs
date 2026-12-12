@@ -86,6 +86,20 @@ impl Default for Updates {
     }
 }
 
+/// Window appearance (`Settings → Appearance`).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+#[serde(default)]
+pub struct Ui {
+    /// system | light | dark
+    pub theme: String,
+}
+impl Default for Ui {
+    fn default() -> Self {
+        Ui { theme: "system".into() }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(default)]
@@ -94,6 +108,7 @@ pub struct Config {
     pub trace: Trace,
     pub engine: Engine,
     pub updates: Updates,
+    pub ui: Ui,
 }
 
 impl Config {
@@ -126,6 +141,16 @@ impl Config {
                 "release" | "stable" => "release",
                 "dev" | "beta" => "dev",
                 _ => anyhow::bail!("updates.lane is auto, release or dev"),
+            }
+            .into();
+            return Ok(());
+        }
+        if key == "ui.theme" {
+            self.ui.theme = match value.trim().to_ascii_lowercase().as_str() {
+                "system" | "auto" => "system",
+                "light" => "light",
+                "dark" => "dark",
+                _ => anyhow::bail!("ui.theme is system, light or dark"),
             }
             .into();
             return Ok(());
@@ -209,5 +234,9 @@ mod tests {
         // older settings.toml without auto_token_cap still loads with auto enabled
         let loaded: Config = toml::from_str("[trace]\nmax_new_tokens = 30000\n").unwrap();
         assert!(loaded.trace.auto_token_cap);
+        assert_eq!(loaded.ui.theme, "system");
+        cfg.set("ui.theme", "dark").expect("dark theme");
+        assert_eq!(cfg.ui.theme, "dark");
+        assert!(cfg.set("ui.theme", "neon").is_err());
     }
 }

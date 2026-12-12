@@ -1904,7 +1904,7 @@ mod tests {
 
     #[test]
     fn minisign_valid_signature_and_trusted_facts_pass() {
-        let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
         let payload = b"limn-release-archive-bytes-v0.1.0";
         let trusted = "file:Limn_0.1.0_win-x64.zip version:0.1.0 lane:release commit:abc1234 time:1700000000";
         let (sig, pk) = sign_ephemeral(&pair, payload, trusted);
@@ -1919,7 +1919,7 @@ mod tests {
 
     #[test]
     fn minisign_tampered_bytes_are_rejected() {
-        let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
         let mut payload = b"limn-release-archive-bytes-v0.1.0".to_vec();
         let trusted = "file:Limn_0.1.0_win-x64.zip version:0.1.0 lane:release commit:abc1234 time:1700000000";
         let (sig, pk) = sign_ephemeral(&pair, &payload, trusted);
@@ -1929,7 +1929,7 @@ mod tests {
 
     #[test]
     fn minisign_wrong_filename_replay_is_rejected() {
-        let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
         let payload = b"limn-release-archive-bytes-v0.1.0";
         let trusted = "file:other.zip version:0.1.0 lane:release commit:abc1234 time:1700000000";
         let (sig, pk) = sign_ephemeral(&pair, payload, trusted);
@@ -1939,8 +1939,8 @@ mod tests {
 
     #[test]
     fn minisign_wrong_public_key_is_rejected() {
-        let pair_a = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
-        let pair_b = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair_a = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
+        let pair_b = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
         let payload = b"limn-release-archive-bytes-v0.1.0";
         let trusted = "file:Limn_0.1.0_win-x64.zip version:0.1.0 lane:release commit:abc1234 time:1700000000";
         let (sig, _) = sign_ephemeral(&pair_a, payload, trusted);

@@ -1,5 +1,5 @@
 import { createSignal } from "solid-js";
-import { commands, errText, events, inTauri, type EngineStatus, type GpuPlan, type ImageInfo, type Meters, type ModelsStatus, type Outcome, type Settings, type TraceEventPayload } from "./api";
+import { commands, errText, events, inTauri, tauriEvents, type EngineStatus, type GpuPlan, type ImageInfo, type Meters, type ModelsStatus, type Outcome, type Settings, type TraceEventPayload } from "./api";
 import type { AppUpdateDone, AppUpdateProgress, InstallStatus, RestartSession, UpdateCheck, UpdateOutcome } from "./api";
 import type { LiveTrace } from "./livetrace";
 
@@ -45,6 +45,14 @@ export const [meters, setMeters] = createSignal<Meters | null>(null);
 
 export const [input, setInput] = createSignal<ImageInfo | null>(null);
 export const [inputError, setInputError] = createSignal("");
+export const [dragging, setDragging] = createSignal(false);
+
+export function applyTheme(theme?: string) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+  else delete root.dataset.theme;
+}
 
 export interface Job {
   running: boolean;
@@ -66,6 +74,7 @@ export interface Job {
 export const [job, setJob] = createSignal<Job | null>(null);
 export const [log, setLog] = createSignal<string[]>([]);
 const addLog = (line: string) => setLog((l) => [...l.slice(-499), `${new Date().toLocaleTimeString()}  ${line}`]);
+export const clearLog = () => setLog([]);
 
 let live: LiveTrace | null = null;
 /** the Trace page's drawing (null when the page is not shown) */
@@ -98,7 +107,10 @@ export async function refresh() {
     commands.modelsStatus().catch(fail("models")),
     commands.gpuPlan().catch(fail("GPU")),
   ]);
-  if (s) setSettings(s);
+  if (s) {
+    setSettings(s);
+    applyTheme(s.ui?.theme);
+  }
   if (e) setEngine(e);
   if (m) setModelsStatus(m);
   if (p) setGpuPlan(p);
@@ -109,6 +121,7 @@ export async function saveSettings(next: Settings) {
   // another lane: the last check answered for the old one
   if (settings() && settings()!.updates.lane !== next.updates.lane) setAppUpdateCheck(null);
   setSettings(next);
+  applyTheme(next.ui?.theme);
   try {
     await commands.settingsSave(next);
   } catch (e) {
@@ -122,6 +135,16 @@ export async function chooseInput(path: string | null) {
   setInputError("");
   try {
     setInput(await commands.imageInfo(path));
+  } catch (e) {
+    setInputError(errText(e));
+  }
+}
+
+export async function pasteInput(bytes: number[]) {
+  if (!inTauri || job()?.running) return;
+  setInputError("");
+  try {
+    setInput(await commands.pasteImage(bytes));
   } catch (e) {
     setInputError(errText(e));
   }
@@ -169,7 +192,7 @@ function onEvent(e: TraceEventPayload) {
     case "file_done":
       live?.finish();
       setJob((j) => (j ? { ...j, outcomes: [...j.outcomes, e.outcome], tokens: e.outcome.tokens, finished: performance.now() } : j));
-      addLog(`${e.outcome.svg_path ?? "no SVG"}: ${e.outcome.tokens} tokens, ${(e.outcome.seconds ?? 0).toFixed(1)} s, ended: ${e.outcome.stop}${e.outcome.warnings.length ? ` (${e.outcome.warnings.join("; ")})` : ""}`);
+      addLog(`${e.outcome.svg_path ?? e.outcome.partial_svg_path ?? "no SVG"}: ${e.outcome.tokens} tokens, ${(e.outcome.seconds ?? 0).toFixed(1)} s, ended: ${e.outcome.stop}${e.outcome.warnings.length ? ` (${e.outcome.warnings.join("; ")})` : ""}`);
       break;
     case "file_error":
       live?.finish();
@@ -346,6 +369,18 @@ export async function start() {
     setDownload((d) => ({ ...(d ?? { what: r.what as Download["what"], file: "", phase: "", done: 0, total: 0 }), running: false, error: r.error ?? null, cancelled: r.cancelled }));
     if (r.error) addLog(`download error: ${r.error}`);
     void refresh();
+  });
+  await tauriEvents.dragEnter.listen(() => {
+    if (!job()?.running) setDragging(true);
+  });
+  await tauriEvents.dragLeave.listen(() => setDragging(false));
+  await tauriEvents.dragDrop.listen((ev) => {
+    setDragging(false);
+    if (job()?.running) return;
+    const first = ev.payload.paths?.[0];
+    if (!first) return;
+    setPage("trace");
+    void chooseInput(first);
   });
   await refresh();
   const sess = await session;

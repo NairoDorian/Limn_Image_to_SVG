@@ -96,3 +96,111 @@
 .download-bar { height: 6px; background: var(--hairline); overflow: hidden; }
 .download-bar i { display: block; height: 100%; background: var(--accent-fill); transition: width 0.3s; }
 .small.err { color: var(--error); }
+
+/* drag-and-drop highlight on the Trace page */
+.trace-page { position: relative; }
+.trace-drop {
+  position: absolute; inset: 12px; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--accent);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  pointer-events: none;
+}
+.trace-drop-card {
+  padding: 12px 20px; border: 1px solid var(--accent);
+  background: var(--surface); color: var(--text);
+  font: 500 13.5px var(--font-ui);
+}
+
+/* A/B overlay compare slider (original vs traced SVG, both rendered strictly as <img>) */
+.compare-wrap {
+  flex: 1 1 auto; min-height: 340px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px; border: 1px solid var(--hairline); background: var(--sunken);
+  overflow: hidden;
+}
+.compare-stage {
+  position: relative; max-width: 100%; max-height: 100%; height: 100%;
+  background: #fbfaf7; border: 1px solid var(--hairline); overflow: hidden;
+  user-select: none;
+}
+.compare-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; display: block; pointer-events: none;
+}
+.compare-tag {
+  position: absolute; top: 8px; z-index: 2; padding: 3px 7px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--hairline);
+  font: 600 10px/1 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text); pointer-events: none;
+}
+.compare-tag-left { left: 8px; }
+.compare-tag-right { right: 8px; }
+.compare-divider {
+  position: absolute; top: 0; bottom: 0; z-index: 3; width: 2px;
+  transform: translateX(-1px); background: var(--accent); pointer-events: none;
+}
+.compare-handle {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 28px; height: 28px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-fill); color: var(--accent-fill-ink);
+  font: 600 13px/1 var(--font-ui); box-shadow: 0 2px 8px #0005;
+}
+.compare-range {
+  position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%;
+  margin: 0; opacity: 0; cursor: ew-resize;
+}
+
+/* canvas backdrops (Paper / Dark / checkerboard Grid for white or transparent SVGs) */
+.bg-paper { background: #fbfaf7; }
+.bg-dark { background: #16181d; }
+.bg-grid {
+  background-color: #f3f3f3;
+  background-image:
+    linear-gradient(45deg, #d8d8dc 25%, transparent 25%),
+    linear-gradient(-45deg, #d8d8dc 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #d8d8dc 75%),
+    linear-gradient(-45deg, transparent 75%, #d8d8dc 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.pd-host.bg-dark::after, .pd-host.bg-grid::after { display: none; }
+
+/* subtle token-cap progress line while tracing */
+.trace-progress { height: 2px; background: var(--hairline); overflow: hidden; margin-top: -4px; }
+.trace-progress i { display: block; height: 100%; background: var(--accent-fill); transition: width 0.25s ease-out; }
+
+/* seed input for Drawing / Photo presets */
+.seed-ctrl { gap: 4px; }
+.seed-input { width: 74px; height: 26px; padding: 0 6px; font-size: 12px; }
+
+/* semantic SVG Layers inspector */
+.layers-wrap {
+  flex: 1 1 auto; min-height: 340px;
+  display: grid; grid-template-columns: 1fr 260px; gap: 10px; min-width: 0;
+}
+.layers-canvas {
+  position: relative; border: 1px solid var(--hairline); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.layers-canvas > svg { width: 100%; height: 100%; }
+.layers-panel {
+  display: flex; flex-direction: column; min-height: 0;
+  border: 1px solid var(--hairline); background: var(--surface);
+}
+.layers-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px; border-bottom: 1px solid var(--hairline);
+  font: 600 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+.layers-list { flex: 1; overflow: auto; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+.layer-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px;
+  border: 0; background: none; color: var(--text); text-align: left;
+  font: 12px var(--font-ui); cursor: pointer;
+}
+.layer-row:hover { background: var(--tint); }
+.layer-row.hidden { opacity: 0.42; text-decoration: line-through; }
+.layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); font-size: 11.5px; }
